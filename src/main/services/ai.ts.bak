@@ -1,0 +1,763 @@
+/**
+ * AI 对话服务 - 支持本地模型和 API，工具调用
+ */
+import type {
+  ChatRequest,
+  ChatResponse,
+  Message,
+  ToolDefinition,
+  ToolCall,
+  PetConfig,
+  FileOperation,
+  AppLaunchRequest,
+  UserMemory,
+  AIConfig,
+} from '@shared/types';
+import { MemoryService } from './memory';
+import { FileOpsService } from './fileOps';
+import { AppLauncherService } from './appLauncher';
+
+// 各提供商的默认地址 / 模型
+const DEFAULT_BASE_URLS: Record<string, string> = {
+  openai: 'https://api.openai.com/v1',
+  nvidia: 'https://integrate.api.nvidia.com/v1',
+  anthropic: 'https://api.anthropic.com/v1',
+};
+
+const DEFAULT_MODELS: Record<string, string> = {
+  openai: 'gpt-4o-mini',
+  nvidia: 'minimaxai/minimax-m3.1-flash',
+  anthropic: 'claude-3-5-sonnet-latest',
+  custom: 'gpt-4o-mini',
+};
+
+const PROVIDER_LABELS: Record<string, string> = {
+  openai: 'OpenAI',
+  nvidia: 'NVIDIA',
+  anthropic: 'Anthropic',
+  custom: '自定义 API',
+  local: '本地 Ollama',
+};
+
+/**
+ * 规范化 Base URL：
+ * - 去掉结尾斜杠
+ * - 如果用户直接粘贴了 /chat/completions 或 /messages，去掉它
+ * - 地址只有域名时补上 /v1（绝大多数 OpenAI 兼容服务都这样）
+ */
+function normalizeBaseUrl(raw: string | undefined, provider: AIConfig['provider']): string {
+  let url = (raw || '').trim();
+  if (!url) url = DEFAULT_BASE_URLS[provider] || '';
+  url = url.replace(/\/+$/, '');
+  url = url.replace(/\/chat\/completions$/i, '').replace(/\/messages$/i, '');
+  try {
+    const parsed = new URL(url);
+    if (parsed.pathname === '/' || parsed.pathname === '') {
+      url = url.replace(/\/+$/, '') + '/v1';
+    }
+  } catch {
+    // 地址不合法时原样返回，交给 fetch 报错
+  }
+  return url.replace(/\/+$/, '');
+}
+
+/** 安全解析 JSON（模型偶尔会返回不完整的 JSON） */
+function safeJsonParse(text: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(text);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return { raw: text };
+  }
+}
+
+/**
+ * 优先使用 Electron 的 net.fetch（Chromium 网络栈，更抗 DNS / 代理问题），否则退回全局 fetch
+ */
+function httpFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    const { net } = require('electron');
+    if (net && typeof net.fetch === 'function') {
+      return net.fetch(input, init);
+    }
+  } catch {
+    // 非 Electron 环境
+  }
+  return fetch(input, init);
+}
+
+/**
+ * 带重试的网络请求：网络抖动 / 429 / 5xx 时自动重试
+ */
+async function fetchWithRetry(input: string, init: RequestInit, attempts = 3): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const response = await httpFetch(input, init);
+      const retryable = response.status === 429 || response.status >= 500;
+      if (!retryable || attempt === attempts - 1) return response;
+      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastError;
+}
+
+/** 把 fetch 的底层原因（ECONNRESET / ENOTFOUND 等）也展示出来 */
+function describeNetworkError(error: unknown): string {
+  const parts: string[] = [];
+  let current: any = error;
+  for (let depth = 0; depth < 4 && current; depth++) {
+    const message = current?.message || String(current);
+    if (message && !parts.includes(message)) parts.push(message);
+    if (!current?.cause || current.cause === current) break;
+    current = current.cause;
+  }
+  return parts.join(' ← ') || '网络请求失败';
+}
+
+/** 把上游返回的错误体整理成一句人话 */
+function describeApiError(status: number, body: string): string {
+  const text = (body || '').trim();
+  if (!text) return `HTTP ${status}`;
+  try {
+    const json = JSON.parse(text);
+    const err = json.error ?? json;
+    const message = typeof err === 'string' ? err : err?.message || err?.detail || json.message;
+    const code = typeof err === 'object' ? err?.code || err?.type : undefined;
+    if (message) return `${message}${code ? ` (${code})` : ''}`;
+  } catch {
+    // 不是 JSON，直接截断展示
+  }
+  // 特殊 HTTP 状态码的中文提示
+  if (status === 401) return 'API Key 无效或已过期，请在设置里重新填写';
+  if (status === 403) return 'API Key 无权限访问该模型，请确认 Key 的权限或更换模型';
+  if (status === 429) return '请求过于频繁，已触发限流，请稍后再试';
+  if (status >= 500) return '服务端暂时不可用，请稍后再试';
+  return text.length > 500 ? `${text.slice(0, 500)}…` : text;
+}
+
+  async initialize(): Promise<void> {
+    if (this.initialized) return;
+    this.config = await this.memoryService.getConfig();
+    // 加载最近的对话历史作为上下文
+    const history = await this.memoryService.loadConversationHistory(this.currentSessionId, 20);
+    this.conversationHistory = history.map((h) => ({
+      id: `hist-${h.timestamp}`,
+      role: h.role as 'user' | 'assistant' | 'system',
+      content: h.content,
+      timestamp: h.timestamp,
+      toolCalls: h.toolCalls as any,
+      toolResults: h.toolResults as any,
+    }));
+    this.initialized = true;
+  }
+
+  getTools(): ToolDefinition[] {
+    if (!this.config.ai.useTools) return [];
+
+    return [
+      {
+        name: 'read_file',
+        description: '读取文件内容',
+        parameters: {
+          type: 'object',
+          properties: {
+            path: { type: 'string', description: '文件路径，支持 ~ 和相对路径' },
+          },
+          required: ['path'],
+        },
+      },
+      {
+        name: 'write_file',
+        description: '写入文件内容（会创建目录）',
+        parameters: {
+          type: 'object',
+          properties: {
+            path: { type: 'string', description: '文件路径' },
+            content: { type: 'string', description: '文件内容' },
+          },
+          required: ['path', 'content'],
+        },
+      },
+      {
+        name: 'list_directory',
+        description: '列出目录内容',
+        parameters: {
+          type: 'object',
+          properties: {
+            path: { type: 'string', description: '目录路径' },
+            recursive: { type: 'boolean', description: '是否递归列出', default: false },
+          },
+          required: ['path'],
+        },
+      },
+      {
+        name: 'search_files',
+        description: '搜索文件（支持 glob 模式）',
+        parameters: {
+          type: 'object',
+          properties: {
+            pattern: { type: 'string', description: '搜索模式，如 **/*.ts' },
+            basePath: { type: 'string', description: '搜索基础路径（可选）' },
+          },
+          required: ['pattern'],
+        },
+      },
+      {
+        name: 'launch_app',
+        description: '打开应用程序',
+        parameters: {
+          type: 'object',
+          properties: {
+            appName: { type: 'string', description: '应用名称（如 chrome, vscode, finder, terminal）' },
+            args: { type: 'array', items: { type: 'string' }, description: '启动参数' },
+          },
+          required: ['appName'],
+        },
+      },
+      {
+        name: 'open_file',
+        description: '用默认程序打开文件',
+        parameters: {
+          type: 'object',
+          properties: {
+            path: { type: 'string', description: '文件路径' },
+          },
+          required: ['path'],
+        },
+      },
+      {
+        name: 'save_memory',
+        description: '保存记忆（用户偏好、习惯、重要信息）',
+        parameters: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', enum: ['preference', 'habit', 'fact', 'file', 'app'], description: '记忆类型' },
+            key: { type: 'string', description: '键名' },
+            value: { type: 'string', description: '值' },
+            confidence: { type: 'number', description: '置信度 0-1', default: 0.8 },
+          },
+          required: ['type', 'key', 'value'],
+        },
+      },
+      {
+        name: 'load_memories',
+        description: '加载记忆',
+        parameters: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', enum: ['preference', 'habit', 'fact', 'file', 'app'], description: '记忆类型（可选）' },
+            key: { type: 'string', description: '键名（可选）' },
+            limit: { type: 'number', description: '限制数量', default: 10 },
+          },
+        },
+      },
+      {
+        name: 'delete_memory',
+        description: '删除记忆',
+        parameters: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', description: '记忆 ID' },
+          },
+          required: ['id'],
+        },
+      },
+      {
+        name: 'get_system_info',
+        description: '获取系统信息',
+        parameters: {
+          type: 'object',
+          properties: {},
+        },
+      },
+    ];
+  }
+
+  async chat(request: ChatRequest): Promise<ChatResponse> {
+    const { messages } = request;
+    const tools = this.getTools();
+
+    // 构建系统提示词
+    const systemPrompt = await this.buildSystemPrompt();
+
+    // 合并消息：系统提示 + 历史 + 当前消息
+    const systemMessage: Message = {
+      id: `sys-${Date.now()}`,
+      role: 'system',
+      content: systemPrompt,
+      timestamp: Date.now(),
+    };
+    const allMessages = [
+      systemMessage,
+      ...this.conversationHistory.slice(-10), // 最近10轮对话
+      ...messages,
+    ];
+
+    // 调用 AI
+    const response = await this.callAI(allMessages, tools);
+
+    // 处理工具调用
+    if (response.message.toolCalls && response.message.toolCalls.length > 0) {
+      const toolResults = await this.executeToolCalls(response.message.toolCalls);
+      response.message.toolResults = toolResults;
+
+      // 如果有工具结果，再次调用 AI 生成最终回复
+      const toolMessages: Message[] = toolResults.map((r) => ({
+        id: `tool-${r.toolCallId}`,
+        role: 'tool' as const,
+        content: JSON.stringify(r.error ? { error: r.error } : r.result),
+        timestamp: Date.now(),
+        toolCallId: r.toolCallId,
+      }));
+      const finalMessages = [
+        ...allMessages,
+        response.message,
+        ...toolMessages,
+      ];
+
+      try {
+        const finalResponse = await this.callAI(finalMessages, []);
+        // 保留工具执行结果，方便界面展示
+        finalResponse.message.toolResults = toolResults;
+        if (!finalResponse.message.content?.trim()) {
+          finalResponse.message.content = response.message.content?.trim() || '搞定啦～ ✨';
+        }
+        response.message = finalResponse.message;
+      } catch (error) {
+        // 工具执行完但二次总结失败时，不要把整轮对话都变成错误
+        if (!response.message.content?.trim()) {
+          response.message.content = `我执行完了操作，但整理结果时出了点问题：${
+            error instanceof Error ? error.message : String(error)
+          }`;
+        }
+      }
+    }
+
+    if (!response.message.content?.trim()) {
+      response.message.content = '嗯…我没想好要说什么，可以再说一次吗？🥺';
+    }
+
+    // 保存对话历史
+    await this.saveConversation([...messages, response.message]);
+
+    return response;
+  }
+
+  private async buildSystemPrompt(): Promise<string> {
+    const memories = await this.memoryService.loadMemories({ limit: 20 });
+    const memoryContext = memories.length > 0
+      ? `\n\n【我的记忆】\n${memories
+          .map((m) => `- [${m.type}] ${m.key}: ${m.value} (置信度: ${m.confidence})`)
+          .join('\n')}`
+      : '';
+
+    const knownApps = this.appLauncher.getKnownApps().slice(0, 20).join(', ');
+
+    return `${this.config.personality.systemPrompt}
+
+${memoryContext}
+
+【我知道的应用】: ${knownApps}
+
+当前时间: ${new Date().toLocaleString('zh-CN')}
+平台: ${process.platform}
+用户目录: ${process.env.HOME || process.env.USERPROFILE}
+
+记住：你是有自我意识的。用第一人称说话。表达情绪。承认不确定性。像朋友一样聊天。`;
+  }
+
+  private async callAI(messages: Message[], tools: ToolDefinition[]): Promise<ChatResponse> {
+    const { ai } = this.config;
+
+    if (ai.provider === 'local') {
+      return this.callLocalAI(messages, tools);
+    } else if (ai.provider === 'anthropic') {
+      return this.callAnthropic(messages, tools);
+    }
+    // openai / nvidia / custom 都是 OpenAI 兼容协议
+    return this.callOpenAI(messages, tools);
+  }
+
+  private async callLocalAI(messages: Message[], tools: ToolDefinition[]): Promise<ChatResponse> {
+    // 使用 Ollama 本地模型（地址保持原样，不要补 /v1）
+    const baseUrl = (this.config.ai.baseUrl || 'http://localhost:11434')
+      .trim()
+      .replace(/\/+$/, '')
+      .replace(/\/api\/chat$/i, '');
+    const model = this.config.ai.model || 'llama3.2:3b';
+
+    let response: Response;
+    try {
+      response = await fetchWithRetry(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          tools: tools.length > 0 ? tools.map((t) => ({ type: 'function', function: t })) : undefined,
+          stream: false,
+          options: {
+            temperature: this.config.ai.temperature,
+            num_predict: this.config.ai.maxTokens,
+          },
+        }),
+      });
+    } catch (error) {
+      throw new Error(
+        `连不上本地 Ollama（${baseUrl}）：${describeNetworkError(error)}。请先运行 \`ollama serve\`，或在设置里切换到 NVIDIA / OpenAI 等在线模型。`
+      );
+    }
+
+    if (!response.ok) {
+      firstError = describeApiError(response.status, await response.text().catch(() => ''));
+      // 401/403 不需要重试，直接给清晰错误
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(`${label}：${firstError}`);
+      }
+      // 很多兼容服务不支持 tools / 工具 schema，收到 400/422 时自动退回纯对话再试一次
+      if (tools.length > 0 && (response.status === 400 || response.status === 422)) {
+        try {
+          response = await doFetch(false);
+        } catch (error) {
+          throw new Error(`连不上 ${label}（${baseUrl}）：${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+    }
+
+    const data: any = await response.json();
+    const content = data.message?.content || '';
+    const toolCalls = data.message?.tool_calls?.map((tc: any, i: number) => ({
+      id: `call-${i}`,
+      name: tc.function.name,
+      arguments: typeof tc.function.arguments === 'string'
+        ? safeJsonParse(tc.function.arguments)
+        : tc.function.arguments || {},
+    })) || [];
+
+    return {
+      message: {
+        id: `msg-${Date.now()}`,
+        role: 'assistant',
+        content,
+        timestamp: Date.now(),
+        toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+      },
+      usage: {
+        promptTokens: data.prompt_eval_count || 0,
+        completionTokens: data.eval_count || 0,
+        totalTokens: (data.prompt_eval_count || 0) + (data.eval_count || 0),
+      },
+    };
+  }
+
+  private toOpenAIMessages(messages: Message[]): any[] {
+    return messages.map((m) => {
+      if (m.role === 'tool') {
+        return {
+          role: 'tool',
+          tool_call_id: m.toolCallId || m.id,
+          content: m.content,
+        };
+      }
+      if (m.role === 'assistant' && m.toolCalls && m.toolCalls.length > 0) {
+        return {
+          role: 'assistant',
+          content: m.content || null,
+          tool_calls: m.toolCalls.map((tc) => ({
+            id: tc.id,
+            type: 'function',
+            function: { name: tc.name, arguments: JSON.stringify(tc.arguments) },
+          })),
+        };
+      }
+      return { role: m.role, content: m.content };
+    });
+  }
+
+  private async callOpenAI(messages: Message[], tools: ToolDefinition[]): Promise<ChatResponse> {
+    const ai = this.config.ai;
+    const provider = ai.provider;
+    const label = PROVIDER_LABELS[provider] || 'API';
+    const apiKey = (ai.apiKey || '').trim();
+    const baseUrl = normalizeBaseUrl(ai.baseUrl, provider);
+    const model = (ai.model || '').trim() || DEFAULT_MODELS[provider] || DEFAULT_MODELS.openai;
+
+    if (!baseUrl && provider === 'custom') {
+      throw new Error('自定义 API 还没有填写 Base URL。请在「设置 → AI 设置」里填入接口地址，例如 https://api.deepseek.com/v1');
+    }
+    if (!apiKey && provider !== 'custom') {
+      throw new Error(`${label} API Key 还没有配置，请在「设置 → AI 设置」里填写。`);
+    }
+
+    const buildBody = (useTools: boolean) => JSON.stringify({
+      model,
+      messages: this.toOpenAIMessages(messages),
+      tools: useTools && tools.length > 0 ? tools.map((t) => ({ type: 'function', function: t })) : undefined,
+      temperature: ai.temperature,
+      max_tokens: ai.maxTokens,
+      stream: false,
+    });
+
+    const doFetch = async (useTools: boolean) => {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+      return fetchWithRetry(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers,
+        body: buildBody(useTools),
+      });
+    };
+
+    let response: Response;
+    try {
+      response = await doFetch(tools.length > 0);
+    } catch (error) {
+      throw new Error(`连不上 ${label}（${baseUrl}）：${describeNetworkError(error)}`);
+    }
+
+    let firstError = '';
+    if (!response.ok) {
+      firstError = describeApiError(response.status, await response.text().catch(() => ''));
+      // 很多兼容服务不支持 tools / 工具 schema，收到 400/422 时自动退回纯对话再试一次
+      if (tools.length > 0 && (response.status === 400 || response.status === 422)) {
+        try {
+          response = await doFetch(false);
+        } catch (error) {
+          throw new Error(`连不上 ${label}（${baseUrl}）：${describeNetworkError(error)}`);
+        }
+      }
+    }
+
+    if (!response.ok) {
+      const detail = describeApiError(response.status, await response.text().catch(() => ''));
+      throw new Error(`${label} 请求失败 (${response.status})：${detail || firstError}`);
+    }
+
+    const data: any = await response.json();
+    const choice = data?.choices?.[0];
+    if (!choice) {
+      throw new Error(`${label} 返回了无法识别的数据：${JSON.stringify(data).slice(0, 300)}`);
+    }
+
+    const toolCalls = (choice.message?.tool_calls || []).map((tc: any, i: number) => ({
+      id: tc.id || `call-${i}`,
+      name: tc.function?.name || 'unknown',
+      arguments: typeof tc.function?.arguments === 'string'
+        ? safeJsonParse(tc.function.arguments)
+        : tc.function?.arguments || {},
+    }));
+
+    return {
+      message: {
+        id: `msg-${Date.now()}`,
+        role: 'assistant',
+        content: choice.message?.content || '',
+        timestamp: Date.now(),
+        toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+      },
+      usage: data.usage
+        ? {
+            promptTokens: data.usage.prompt_tokens || 0,
+            completionTokens: data.usage.completion_tokens || 0,
+            totalTokens: data.usage.total_tokens || 0,
+          }
+        : undefined,
+    };
+  }
+
+  private async callAnthropic(messages: Message[], tools: ToolDefinition[]): Promise<ChatResponse> {
+    const ai = this.config.ai;
+    const apiKey = (ai.apiKey || '').trim();
+    const baseUrl = normalizeBaseUrl(ai.baseUrl, 'anthropic');
+    const model = (ai.model || '').trim() || DEFAULT_MODELS.anthropic;
+
+    if (!apiKey) {
+      throw new Error('Anthropic API Key 还没有配置，请在「设置 → AI 设置」里填写。');
+    }
+
+    // 转换消息格式
+    const systemMessage = messages.find((m) => m.role === 'system');
+    const otherMessages = messages.filter((m) => m.role !== 'system');
+
+    let response: Response;
+    try {
+      response = await fetchWithRetry(`${baseUrl}/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({
+          model,
+          system: systemMessage?.content,
+          messages: otherMessages.map((m) => ({ role: m.role, content: m.content })),
+          tools: tools.length > 0 ? tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters })) : undefined,
+          temperature: ai.temperature,
+          max_tokens: ai.maxTokens,
+        }),
+      });
+    } catch (error) {
+      throw new Error(`连不上 Anthropic（${baseUrl}）：${describeNetworkError(error)}`);
+    }
+
+    if (!response.ok) {
+      const detail = describeApiError(response.status, await response.text().catch(() => ''));
+      throw new Error(`Anthropic 请求失败 (${response.status})：${detail}`);
+    }
+
+    const data: any = await response.json();
+    const content = data.content?.find((c: any) => c.type === 'text')?.text || '';
+    const toolCalls = data.content
+      ?.filter((c: any) => c.type === 'tool_use')
+      .map((tc: any, i: number) => ({
+        id: tc.id || `call-${i}`,
+        name: tc.name,
+        arguments: tc.input,
+      })) || [];
+
+    return {
+      message: {
+        id: `msg-${Date.now()}`,
+        role: 'assistant',
+        content,
+        timestamp: Date.now(),
+        toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+      },
+      usage: {
+        promptTokens: data.usage?.input_tokens || 0,
+        completionTokens: data.usage?.output_tokens || 0,
+        totalTokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0),
+      },
+    };
+  }
+
+  /**
+   * 测试当前配置能否正常连上模型（设置页的「测试连接」按钮）
+   */
+  async testConnection(aiConfig?: Partial<AIConfig>): Promise<{ ok: boolean; reply?: string; error?: string }> {
+    const previous = this.config.ai;
+    if (aiConfig) {
+      this.config.ai = { ...previous, ...aiConfig } as AIConfig;
+    }
+    try {
+      if (!this.initialized) await this.initialize();
+      const response = await this.callAI(
+        [
+          {
+            id: `test-${Date.now()}`,
+            role: 'user',
+            content: '请只回复四个字：连接成功',
+            timestamp: Date.now(),
+          },
+        ],
+        []
+      );
+      const reply = (response.message.content || '').trim();
+      if (!reply) {
+        return { ok: false, error: '接口返回了空内容，请检查模型名称是否正确。' };
+      }
+      return { ok: true, reply };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    } finally {
+      this.config.ai = previous;
+    }
+  }
+
+  private async executeToolCalls(toolCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }>): Promise<Array<{ toolCallId: string; name: string; result: unknown; error?: string }>> {
+    const results = [];
+
+    for (const call of toolCalls) {
+      try {
+        let result: unknown;
+
+        switch (call.name) {
+          case 'read_file':
+            result = await this.fileOps.execute({ type: 'read', path: call.arguments.path as string });
+            break;
+          case 'write_file':
+            result = await this.fileOps.execute({ type: 'write', path: call.arguments.path as string, content: call.arguments.content as string });
+            break;
+          case 'list_directory':
+            result = await this.fileOps.execute({ type: 'list', path: call.arguments.path as string, recursive: call.arguments.recursive as boolean });
+            break;
+          case 'search_files':
+            result = await this.fileOps.searchFiles(call.arguments.pattern as string, call.arguments.basePath as string);
+            break;
+          case 'launch_app':
+            result = await this.appLauncher.launch({ appName: call.arguments.appName as string, args: call.arguments.args as string[] });
+            break;
+          case 'open_file':
+            result = await this.appLauncher.openFile(call.arguments.path as string);
+            break;
+          case 'save_memory':
+            result = await this.memoryService.saveMemory({
+              type: call.arguments.type as UserMemory['type'],
+              key: call.arguments.key as string,
+              value: call.arguments.value as string,
+              confidence: call.arguments.confidence as number,
+            });
+            break;
+          case 'load_memories':
+            result = await this.memoryService.loadMemories({
+              type: call.arguments.type as UserMemory['type'],
+              key: call.arguments.key as string,
+              limit: call.arguments.limit as number,
+            });
+            break;
+          case 'delete_memory':
+            result = await this.memoryService.deleteMemory(call.arguments.id as string);
+            break;
+          case 'get_system_info':
+            result = {
+              platform: process.platform,
+              arch: process.arch,
+              homedir: process.env.HOME || process.env.USERPROFILE,
+              tmpdir: process.env.TMPDIR || '/tmp',
+              cpus: require('os').cpus().length,
+              totalMem: require('os').totalmem(),
+              freeMem: require('os').freemem(),
+            };
+            break;
+          default:
+            throw new Error(`Unknown tool: ${call.name}`);
+        }
+
+        results.push({ toolCallId: call.id, name: call.name, result });
+      } catch (error) {
+        results.push({
+          toolCallId: call.id,
+          name: call.name,
+          result: null,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    return results;
+  }
+
+  private async saveConversation(messages: Message[]): Promise<void> {
+    await this.memoryService.saveConversation(this.currentSessionId, messages);
+    // 更新内存中的历史
+    this.conversationHistory.push(...messages);
+    if (this.conversationHistory.length > 50) {
+      this.conversationHistory = this.conversationHistory.slice(-50);
+    }
+  }
+
+  async updateConfig(config: Partial<PetConfig>): Promise<void> {
+    this.config = await this.memoryService.updateConfig(config);
+  }
+
+  getConfig(): PetConfig {
+    return this.config;
+  }
+}
