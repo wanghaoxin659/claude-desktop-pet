@@ -152,3 +152,27 @@ MIT License - 随意使用、修改、分发
 ---
 
 **享受与你的专属 Claude 桌宠相处的时光！** 💜
+---
+
+## 🆕 2026-12 更新
+
+- **166 个动作**：20 个分类，右键菜单「动作」直接选，聊天里也能叫她做动作
+- **点击互动**：点一下随机害羞 / 挥手 / 跳舞 / 庆祝等反应
+- **待机轮播**：空闲时每 2.5~5.5 秒自然换一个动作，不会一直乱动
+- **原生电脑操作**：进程内 AppleScript/JXA + ScreenCaptureKit OCR，可开关应用、播放音乐、发送微信
+- **全屏自由移动**：可拖到任意位置，左右贴边角色完整可见；设置面板始终在屏幕正中
+- **分享版无内置 Key**：首次启动自动打开设置，填自己的 API Key 即可使用
+
+### 动作素材授权
+
+动作素材来自 [hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets) 的 `pets/claude` 动作包：**禁止商用**，公开二创需署名上游。角色立绘来自 crosspet，遵循 **CC BY-NC-SA 4.0**（非商用、署名、相同方式共享）。
+
+### 构建
+
+```bash
+npm install
+npm run build
+npx electron-builder --mac dir --arm64
+```
+
+动作素材已随仓库提供；重新生成可运行 `python3 scripts/prepare_pet_assets.py --all`。

@@ -21,6 +21,9 @@ function getNative(): NativeOsa {
   if (loadFailure) throw new Error(loadFailure);
 
   const candidates: string[] = [];
+  // 外部运行时（部署用）里的原生模块优先，避免用回 asar 里那份旧的
+  const runtimeDir = process.env.CLAUDE_PET_RUNTIME_DIR;
+  if (runtimeDir) candidates.push(path.join(runtimeDir, 'native', 'osa.node'));
   try {
     const { app } = require('electron') as typeof import('electron');
     if (app?.isPackaged) {

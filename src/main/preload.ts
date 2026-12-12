@@ -36,6 +36,7 @@ const channels = {
   // Renderer -> Main
   move: 'pet:move',
   setIgnoreMouse: 'pet:set-ignore-mouse',
+  syncMouseRegions: 'pet:sync-mouse-regions',
   resize: 'pet:resize',
   setMood: 'pet:set-mood',
   setAnimation: 'pet:set-animation',
@@ -56,6 +57,8 @@ const channels = {
   dragStart: 'pet:drag-start',
   dragEnd: 'pet:drag-end',
   showContextMenu: 'pet:show-context-menu',
+  registerActions: 'pet:register-actions',
+  playAction: 'pet:play-action',
   testAI: 'pet:test-ai',
   quitApp: 'pet:quit-app',
   clickAt: 'pet:click-at',
@@ -121,9 +124,12 @@ contextBridge.exposeInMainWorld('petAPI', {
   // 状态控制
   move: (position: PetPosition) => ipcRenderer.send(channels.move, position),
   setIgnoreMouse: (ignore: boolean) => ipcRenderer.send(channels.setIgnoreMouse, ignore),
+  // 上报可交互区域，由主进程用真实光标位置独立决定是否穿透
+  syncMouseRegions: (regions: Array<{ x: number; y: number; width: number; height: number }>) =>
+    ipcRenderer.send(channels.syncMouseRegions, regions),
   resize: (size: PetSize) => ipcRenderer.send(channels.resize, size),
   setMood: (mood: PetMood) => ipcRenderer.send(channels.setMood, mood),
-  setAnimation: (animation: PetAnimationState) => ipcRenderer.send(channels.setAnimation, animation),
+  setAnimation: (animation: PetAnimationState, duration?: number) => ipcRenderer.send(channels.setAnimation, { animation, duration }),
   onSetAnimation: (callback: (data: { animation: PetAnimationState; duration?: number }) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, data: { animation: PetAnimationState; duration?: number }) => callback(data);
     ipcRenderer.on(channels.onSetAnimation, listener);
@@ -165,6 +171,10 @@ contextBridge.exposeInMainWorld('petAPI', {
   close: () => ipcRenderer.send(channels.close),
   openSettings: () => ipcRenderer.send(channels.openSettings),
   showContextMenu: () => ipcRenderer.send(channels.showContextMenu),
+  registerActions: (actions: Array<{ key: string; name: string; category: string }>) =>
+    ipcRenderer.send(channels.registerActions, actions),
+  playAction: (action: string, duration?: number) =>
+    ipcRenderer.send(channels.playAction, { action, duration }),
 
   // 工具函数
   platform: process.platform,

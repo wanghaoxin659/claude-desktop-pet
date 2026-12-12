@@ -15,6 +15,7 @@ declare global {
       onOpenSettingsUI: (callback: () => void) => () => void;
       move: (position: { x: number; y: number }) => void;
       setIgnoreMouse: (ignore: boolean) => void;
+      syncMouseRegions: (regions: Array<{ x: number; y: number; width: number; height: number }>) => void;
       resize: (size: { width: number; height: number }) => void;
       setMood: (mood: PetState['mood']) => void;
       setAnimation: (animation: PetState['animation']) => void;
@@ -34,6 +35,8 @@ declare global {
       close: () => void;
       openSettings: () => void;
       showContextMenu: () => void;
+      registerActions: (actions: Array<{ key: string; name: string; category: string }>) => void;
+      playAction: (action: string, duration?: number) => void;
       quitApp: (appName: string) => Promise<{ success: boolean; error?: string }>;
       platform: string;
       versions: NodeJS.ProcessVersions;
@@ -106,6 +109,8 @@ export function usePetAPI() {
       close: () => {},
       openSettings: () => {},
       showContextMenu: () => {},
+      registerActions: () => {},
+      playAction: () => {},
       quitApp: async () => ({ success: true }),
       platform: 'darwin',
       versions: process.versions,

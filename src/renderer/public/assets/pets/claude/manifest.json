@@ -1,0 +1,2824 @@
+{
+  "walk": {
+    "id": "螃蟹走路",
+    "name": "螃蟹走路",
+    "category": "移动",
+    "file": "./assets/pets/claude/walk.webp",
+    "frameWidth": 312,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 159,
+      "y": 34
+    }
+  },
+  "drag": {
+    "id": "被鼠标拖拽悬空反馈",
+    "name": "被鼠标拖拽悬空反馈",
+    "category": "拖拽",
+    "file": "./assets/pets/claude/drag.webp",
+    "frameWidth": 289,
+    "frameHeight": 311,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 192,
+      "y": 14
+    }
+  },
+  "idle": {
+    "id": "待机呼吸休闲",
+    "name": "待机呼吸休闲",
+    "category": "待机",
+    "file": "./assets/pets/claude/idle.webp",
+    "frameWidth": 266,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 190,
+      "y": 34
+    }
+  },
+  "wave": {
+    "id": "点击回应-元气挥手",
+    "name": "点击回应-元气挥手",
+    "category": "点击回应",
+    "file": "./assets/pets/claude/wave.webp",
+    "frameWidth": 255,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 194,
+      "y": 0
+    }
+  },
+  "shy": {
+    "id": "点击回应-害羞惊讶",
+    "name": "点击回应-害羞惊讶",
+    "category": "点击回应",
+    "file": "./assets/pets/claude/shy.webp",
+    "frameWidth": 292,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 158,
+      "y": 34
+    }
+  },
+  "laugh": {
+    "id": "点击回应-挠痒咯咯笑",
+    "name": "点击回应-挠痒咯咯笑",
+    "category": "点击回应",
+    "file": "./assets/pets/claude/laugh.webp",
+    "frameWidth": 342,
+    "frameHeight": 293,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 192,
+      "y": 32
+    }
+  },
+  "angry": {
+    "id": "点击回应-傲娇生气",
+    "name": "点击回应-傲娇生气",
+    "category": "点击回应",
+    "file": "./assets/pets/claude/angry.webp",
+    "frameWidth": 295,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 192,
+      "y": 33
+    }
+  },
+  "happy": {
+    "id": "点击回应-开心跃动",
+    "name": "点击回应-开心跃动",
+    "category": "点击回应",
+    "file": "./assets/pets/claude/happy.webp",
+    "frameWidth": 278,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 181,
+      "y": 0
+    }
+  },
+  "celebrate": {
+    "id": "工作状态-雀跃庆祝",
+    "name": "工作状态-雀跃庆祝",
+    "category": "工作状态",
+    "file": "./assets/pets/claude/celebrate.webp",
+    "frameWidth": 317,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 161,
+      "y": 0
+    }
+  },
+  "think": {
+    "id": "工作状态-思考冒泡",
+    "name": "工作状态-思考冒泡",
+    "category": "工作状态",
+    "file": "./assets/pets/claude/think.webp",
+    "frameWidth": 311,
+    "frameHeight": 300,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 167,
+      "y": 25
+    }
+  },
+  "concerned": {
+    "id": "工作状态-垂头叹气冒汗",
+    "name": "工作状态-垂头叹气冒汗",
+    "category": "工作状态",
+    "file": "./assets/pets/claude/concerned.webp",
+    "frameWidth": 284,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 168,
+      "y": 35
+    }
+  },
+  "busy": {
+    "id": "工作状态-忙碌点按",
+    "name": "工作状态-忙碌点按",
+    "category": "工作状态",
+    "file": "./assets/pets/claude/busy.webp",
+    "frameWidth": 315,
+    "frameHeight": 309,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 146,
+      "y": 16
+    }
+  },
+  "tidy": {
+    "id": "工作状态-清点归档",
+    "name": "工作状态-清点归档",
+    "category": "工作状态",
+    "file": "./assets/pets/claude/tidy.webp",
+    "frameWidth": 254,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 197,
+      "y": 34
+    }
+  },
+  "sleep": {
+    "id": "原地小憩沉眠",
+    "name": "原地小憩沉眠",
+    "category": "待机",
+    "file": "./assets/pets/claude/sleep.webp",
+    "frameWidth": 289,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 157,
+      "y": 2
+    }
+  },
+  "sit": {
+    "id": "原地漂浮踏步",
+    "name": "原地漂浮踏步",
+    "category": "移动",
+    "file": "./assets/pets/claude/sit.webp",
+    "frameWidth": 262,
+    "frameHeight": 294,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 188,
+      "y": 31
+    }
+  },
+  "dance": {
+    "id": "优雅裙摆舞",
+    "name": "优雅裙摆舞",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/dance.webp",
+    "frameWidth": 277,
+    "frameHeight": 295,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 183,
+      "y": 33
+    }
+  },
+  "wake": {
+    "id": "打瞌睡被惊醒",
+    "name": "打瞌睡被惊醒",
+    "category": "日常起居",
+    "file": "./assets/pets/claude/wake.webp",
+    "frameWidth": 293,
+    "frameHeight": 294,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 176,
+      "y": 31
+    }
+  },
+  "yawn": {
+    "id": "哈欠连天",
+    "name": "哈欠连天",
+    "category": "日常起居",
+    "file": "./assets/pets/claude/yawn.webp",
+    "frameWidth": 309,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 152,
+      "y": 33
+    }
+  },
+  "talk": {
+    "id": "碎碎念-对屏碎碎念",
+    "name": "碎碎念-对屏碎碎念",
+    "category": "碎碎念",
+    "file": "./assets/pets/claude/talk.webp",
+    "frameWidth": 254,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 196,
+      "y": 34
+    }
+  },
+  "look": {
+    "id": "东张西望",
+    "name": "东张西望",
+    "category": "小动作",
+    "file": "./assets/pets/claude/look.webp",
+    "frameWidth": 277,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 176,
+      "y": 35
+    }
+  },
+  "rubeyes": {
+    "id": "揉眼睛",
+    "name": "揉眼睛",
+    "category": "小动作",
+    "file": "./assets/pets/claude/rubeyes.webp",
+    "frameWidth": 281,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 177,
+      "y": 34
+    }
+  },
+  "bow": {
+    "id": "淑女屈膝礼",
+    "name": "淑女屈膝礼",
+    "category": "礼仪致意",
+    "file": "./assets/pets/claude/bow.webp",
+    "frameWidth": 263,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 195,
+      "y": 35
+    }
+  },
+  "proud": {
+    "id": "余额-钱袋满溢",
+    "name": "余额-钱袋满溢",
+    "category": "余额",
+    "file": "./assets/pets/claude/proud.webp",
+    "frameWidth": 344,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 101,
+      "y": 0
+    }
+  },
+  "run": {
+    "id": "原地左转奔跑",
+    "name": "原地左转奔跑",
+    "category": "移动",
+    "file": "./assets/pets/claude/run.webp",
+    "frameWidth": 403,
+    "frameHeight": 313,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 172,
+      "y": 13
+    }
+  },
+  "curious": {
+    "id": "举手遮阳偷看",
+    "name": "举手遮阳偷看",
+    "category": "时节",
+    "file": "./assets/pets/claude/curious.webp",
+    "frameWidth": 268,
+    "frameHeight": 294,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 183,
+      "y": 31
+    }
+  },
+  "wind": {
+    "id": "被风吹乱发型",
+    "name": "被风吹乱发型",
+    "category": "时节",
+    "file": "./assets/pets/claude/wind.webp",
+    "frameWidth": 393,
+    "frameHeight": 294,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 137,
+      "y": 31
+    }
+  },
+  "sway": {
+    "id": "轻快摇摆舞",
+    "name": "轻快摇摆舞",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/sway.webp",
+    "frameWidth": 277,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 178,
+      "y": 33
+    }
+  },
+  "串珠链": {
+    "id": "串珠链",
+    "name": "串珠链",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/串珠链.webp",
+    "frameWidth": 257,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 197,
+      "y": 34
+    }
+  },
+  "下五子棋": {
+    "id": "下五子棋",
+    "name": "下五子棋",
+    "category": "娱乐休闲",
+    "file": "./assets/pets/claude/下五子棋.webp",
+    "frameWidth": 322,
+    "frameHeight": 300,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 139,
+      "y": 25
+    }
+  },
+  "三球抛接": {
+    "id": "三球抛接",
+    "name": "三球抛接",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/三球抛接.webp",
+    "frameWidth": 305,
+    "frameHeight": 316,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 192,
+      "y": 9
+    }
+  },
+  "中秋赏月吃月饼": {
+    "id": "中秋赏月吃月饼",
+    "name": "中秋赏月吃月饼",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/中秋赏月吃月饼.webp",
+    "frameWidth": 351,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 119,
+      "y": 21
+    }
+  },
+  "余额-分文不剩": {
+    "id": "余额-分文不剩",
+    "name": "余额-分文不剩",
+    "category": "余额",
+    "file": "./assets/pets/claude/余额-分文不剩.webp",
+    "frameWidth": 269,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 185,
+      "y": 34
+    }
+  },
+  "余额-数金皱眉": {
+    "id": "余额-数金皱眉",
+    "name": "余额-数金皱眉",
+    "category": "余额",
+    "file": "./assets/pets/claude/余额-数金皱眉.webp",
+    "frameWidth": 308,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 147,
+      "y": 35
+    }
+  },
+  "伸脚趾": {
+    "id": "伸脚趾",
+    "name": "伸脚趾",
+    "category": "小动作",
+    "file": "./assets/pets/claude/伸脚趾.webp",
+    "frameWidth": 308,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 159,
+      "y": 2
+    }
+  },
+  "余额-袋空如洗": {
+    "id": "余额-袋空如洗",
+    "name": "余额-袋空如洗",
+    "category": "余额",
+    "file": "./assets/pets/claude/余额-袋空如洗.webp",
+    "frameWidth": 253,
+    "frameHeight": 297,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 198,
+      "y": 33
+    }
+  },
+  "写代码": {
+    "id": "写代码",
+    "name": "写代码",
+    "category": "工作状态",
+    "file": "./assets/pets/claude/写代码.webp",
+    "frameWidth": 288,
+    "frameHeight": 293,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 166,
+      "y": 32
+    }
+  },
+  "余额-金袋叮当": {
+    "id": "余额-金袋叮当",
+    "name": "余额-金袋叮当",
+    "category": "余额",
+    "file": "./assets/pets/claude/余额-金袋叮当.webp",
+    "frameWidth": 342,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 108,
+      "y": 0
+    }
+  },
+  "刨冰屑": {
+    "id": "刨冰屑",
+    "name": "刨冰屑",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/刨冰屑.webp",
+    "frameWidth": 301,
+    "frameHeight": 299,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 175,
+      "y": 34
+    }
+  },
+  "分巧克力": {
+    "id": "分巧克力",
+    "name": "分巧克力",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/分巧克力.webp",
+    "frameWidth": 254,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 196,
+      "y": 34
+    }
+  },
+  "冲可可": {
+    "id": "冲可可",
+    "name": "冲可可",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/冲可可.webp",
+    "frameWidth": 273,
+    "frameHeight": 298,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 187,
+      "y": 33
+    }
+  },
+  "凭空生花": {
+    "id": "凭空生花",
+    "name": "凭空生花",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/凭空生花.webp",
+    "frameWidth": 367,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 124,
+      "y": 9
+    }
+  },
+  "剥栗子": {
+    "id": "剥栗子",
+    "name": "剥栗子",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/剥栗子.webp",
+    "frameWidth": 296,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 155,
+      "y": 34
+    }
+  },
+  "削铅笔": {
+    "id": "削铅笔",
+    "name": "削铅笔",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/削铅笔.webp",
+    "frameWidth": 305,
+    "frameHeight": 309,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 148,
+      "y": 35
+    }
+  },
+  "原地踏雪": {
+    "id": "原地踏雪",
+    "name": "原地踏雪",
+    "category": "时节",
+    "file": "./assets/pets/claude/原地踏雪.webp",
+    "frameWidth": 282,
+    "frameHeight": 302,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 172,
+      "y": 34
+    }
+  },
+  "动物环绕": {
+    "id": "动物环绕",
+    "name": "动物环绕",
+    "category": "模仿动物",
+    "file": "./assets/pets/claude/动物环绕.webp",
+    "frameWidth": 379,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 81,
+      "y": 0
+    }
+  },
+  "叠叠乐": {
+    "id": "叠叠乐",
+    "name": "叠叠乐",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/叠叠乐.webp",
+    "frameWidth": 272,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 179,
+      "y": 35
+    }
+  },
+  "吃Token": {
+    "id": "吃Token",
+    "name": "吃Token",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃Token.webp",
+    "frameWidth": 323,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 158,
+      "y": 33
+    }
+  },
+  "吃午餐": {
+    "id": "吃午餐",
+    "name": "吃午餐",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃午餐.webp",
+    "frameWidth": 257,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 194,
+      "y": 34
+    }
+  },
+  "变鸽子": {
+    "id": "变鸽子",
+    "name": "变鸽子",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/变鸽子.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 139,
+      "y": 0
+    }
+  },
+  "吃大闸蟹": {
+    "id": "吃大闸蟹",
+    "name": "吃大闸蟹",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃大闸蟹.webp",
+    "frameWidth": 331,
+    "frameHeight": 294,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 146,
+      "y": 31
+    }
+  },
+  "吃年糕": {
+    "id": "吃年糕",
+    "name": "吃年糕",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃年糕.webp",
+    "frameWidth": 273,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 179,
+      "y": 33
+    }
+  },
+  "吃晚餐": {
+    "id": "吃晚餐",
+    "name": "吃晚餐",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃晚餐.webp",
+    "frameWidth": 391,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 132,
+      "y": 34
+    }
+  },
+  "吃汤圆": {
+    "id": "吃汤圆",
+    "name": "吃汤圆",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃汤圆.webp",
+    "frameWidth": 259,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 192,
+      "y": 35
+    }
+  },
+  "吃粽子": {
+    "id": "吃粽子",
+    "name": "吃粽子",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃粽子.webp",
+    "frameWidth": 283,
+    "frameHeight": 301,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 168,
+      "y": 33
+    }
+  },
+  "吃糖葫芦": {
+    "id": "吃糖葫芦",
+    "name": "吃糖葫芦",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃糖葫芦.webp",
+    "frameWidth": 290,
+    "frameHeight": 296,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 119,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 161,
+      "y": 34
+    }
+  },
+  "吃腊八粥": {
+    "id": "吃腊八粥",
+    "name": "吃腊八粥",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃腊八粥.webp",
+    "frameWidth": 290,
+    "frameHeight": 294,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 160,
+      "y": 31
+    }
+  },
+  "吃西瓜": {
+    "id": "吃西瓜",
+    "name": "吃西瓜",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃西瓜.webp",
+    "frameWidth": 314,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 129,
+      "y": 22
+    }
+  },
+  "吃青团": {
+    "id": "吃青团",
+    "name": "吃青团",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃青团.webp",
+    "frameWidth": 281,
+    "frameHeight": 302,
+    "columns": 8,
+    "rows": 12,
+    "frameCount": 94,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 177,
+      "y": 28
+    }
+  },
+  "吃重阳糕": {
+    "id": "吃重阳糕",
+    "name": "吃重阳糕",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃重阳糕.webp",
+    "frameWidth": 275,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 189,
+      "y": 0
+    }
+  },
+  "听蝉": {
+    "id": "听蝉",
+    "name": "听蝉",
+    "category": "时节",
+    "file": "./assets/pets/claude/听蝉.webp",
+    "frameWidth": 566,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "吸布丁": {
+    "id": "吸布丁",
+    "name": "吸布丁",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吸布丁.webp",
+    "frameWidth": 260,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 192,
+      "y": 34
+    }
+  },
+  "吹叶笛": {
+    "id": "吹叶笛",
+    "name": "吹叶笛",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/吹叶笛.webp",
+    "frameWidth": 265,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 186,
+      "y": 5
+    }
+  },
+  "咬指甲": {
+    "id": "咬指甲",
+    "name": "咬指甲",
+    "category": "小动作",
+    "file": "./assets/pets/claude/咬指甲.webp",
+    "frameWidth": 256,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 196,
+      "y": 35
+    }
+  },
+  "吹蒲公英": {
+    "id": "吹蒲公英",
+    "name": "吹蒲公英",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/吹蒲公英.webp",
+    "frameWidth": 276,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 173,
+      "y": 0
+    }
+  },
+  "吹笛子": {
+    "id": "吹笛子",
+    "name": "吹笛子",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/吹笛子.webp",
+    "frameWidth": 298,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 149,
+      "y": 0
+    }
+  },
+  "啃玉米": {
+    "id": "啃玉米",
+    "name": "啃玉米",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/啃玉米.webp",
+    "frameWidth": 261,
+    "frameHeight": 299,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 191,
+      "y": 34
+    }
+  },
+  "喝汤吹凉": {
+    "id": "喝汤吹凉",
+    "name": "喝汤吹凉",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/喝汤吹凉.webp",
+    "frameWidth": 255,
+    "frameHeight": 304,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 196,
+      "y": 35
+    }
+  },
+  "咬脆饼": {
+    "id": "咬脆饼",
+    "name": "咬脆饼",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/咬脆饼.webp",
+    "frameWidth": 287,
+    "frameHeight": 301,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 166,
+      "y": 34
+    }
+  },
+  "堆雪人": {
+    "id": "堆雪人",
+    "name": "堆雪人",
+    "category": "时节",
+    "file": "./assets/pets/claude/堆雪人.webp",
+    "frameWidth": 360,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 129,
+      "y": 0
+    }
+  },
+  "弹玻璃杯沿": {
+    "id": "弹玻璃杯沿",
+    "name": "弹玻璃杯沿",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/弹玻璃杯沿.webp",
+    "frameWidth": 261,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 190,
+      "y": 35
+    }
+  },
+  "弹空气吉他": {
+    "id": "弹空气吉他",
+    "name": "弹空气吉他",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/弹空气吉他.webp",
+    "frameWidth": 270,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 183,
+      "y": 34
+    }
+  },
+  "弹空气吉他v2": {
+    "id": "弹空气吉他v2",
+    "name": "弹空气吉他v2",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/弹空气吉他v2.webp",
+    "frameWidth": 274,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 178,
+      "y": 33
+    }
+  },
+  "弹空气吉他v3": {
+    "id": "弹空气吉他v3",
+    "name": "弹空气吉他v3",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/弹空气吉他v3.webp",
+    "frameWidth": 259,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 191,
+      "y": 35
+    }
+  },
+  "戳泡泡纸": {
+    "id": "戳泡泡纸",
+    "name": "戳泡泡纸",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/戳泡泡纸.webp",
+    "frameWidth": 317,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 173,
+      "y": 35
+    }
+  },
+  "弹脑门": {
+    "id": "弹脑门",
+    "name": "弹脑门",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/弹脑门.webp",
+    "frameWidth": 269,
+    "frameHeight": 298,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 184,
+      "y": 27
+    }
+  },
+  "憋气鼓腮": {
+    "id": "憋气鼓腮",
+    "name": "憋气鼓腮",
+    "category": "小动作",
+    "file": "./assets/pets/claude/憋气鼓腮.webp",
+    "frameWidth": 269,
+    "frameHeight": 294,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 184,
+      "y": 31
+    }
+  },
+  "扎束干花": {
+    "id": "扎束干花",
+    "name": "扎束干花",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/扎束干花.webp",
+    "frameWidth": 334,
+    "frameHeight": 310,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 118,
+      "y": 35
+    }
+  },
+  "手摇八音盒": {
+    "id": "手摇八音盒",
+    "name": "手摇八音盒",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/手摇八音盒.webp",
+    "frameWidth": 252,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 198,
+      "y": 35
+    }
+  },
+  "打拍子数拍": {
+    "id": "打拍子数拍",
+    "name": "打拍子数拍",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/打拍子数拍.webp",
+    "frameWidth": 253,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 196,
+      "y": 35
+    }
+  },
+  "扑克魔术": {
+    "id": "扑克魔术",
+    "name": "扑克魔术",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/扑克魔术.webp",
+    "frameWidth": 290,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 165,
+      "y": 35
+    }
+  },
+  "打铁小铃": {
+    "id": "打铁小铃",
+    "name": "打铁小铃",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/打铁小铃.webp",
+    "frameWidth": 267,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 184,
+      "y": 35
+    }
+  },
+  "抓痒": {
+    "id": "抓痒",
+    "name": "抓痒",
+    "category": "小动作",
+    "file": "./assets/pets/claude/抓痒.webp",
+    "frameWidth": 270,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 182,
+      "y": 34
+    }
+  },
+  "打水漂": {
+    "id": "打水漂",
+    "name": "打水漂",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/打水漂.webp",
+    "frameWidth": 411,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 46,
+      "y": 34
+    }
+  },
+  "抖腿": {
+    "id": "抖腿",
+    "name": "抖腿",
+    "category": "小动作",
+    "file": "./assets/pets/claude/抖腿.webp",
+    "frameWidth": 271,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 194,
+      "y": 34
+    }
+  },
+  "抖空竹": {
+    "id": "抖空竹",
+    "name": "抖空竹",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/抖空竹.webp",
+    "frameWidth": 285,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 161,
+      "y": 0
+    }
+  },
+  "折小纸船": {
+    "id": "折小纸船",
+    "name": "折小纸船",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/折小纸船.webp",
+    "frameWidth": 291,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 161,
+      "y": 35
+    }
+  },
+  "抛接小苹果": {
+    "id": "抛接小苹果",
+    "name": "抛接小苹果",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/抛接小苹果.webp",
+    "frameWidth": 366,
+    "frameHeight": 315,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 88,
+      "y": 10
+    }
+  },
+  "抛帽接帽": {
+    "id": "抛帽接帽",
+    "name": "抛帽接帽",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/抛帽接帽.webp",
+    "frameWidth": 277,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 176,
+      "y": 0
+    }
+  },
+  "抱暖手炉": {
+    "id": "抱暖手炉",
+    "name": "抱暖手炉",
+    "category": "时节",
+    "file": "./assets/pets/claude/抱暖手炉.webp",
+    "frameWidth": 256,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 194,
+      "y": 34
+    }
+  },
+  "抠鼻子": {
+    "id": "抠鼻子",
+    "name": "抠鼻子",
+    "category": "小动作",
+    "file": "./assets/pets/claude/抠鼻子.webp",
+    "frameWidth": 270,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 185,
+      "y": 35
+    }
+  },
+  "抽陀螺": {
+    "id": "抽陀螺",
+    "name": "抽陀螺",
+    "category": "娱乐休闲",
+    "file": "./assets/pets/claude/抽陀螺.webp",
+    "frameWidth": 318,
+    "frameHeight": 302,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 139,
+      "y": 34
+    }
+  },
+  "拍枕头": {
+    "id": "拍枕头",
+    "name": "拍枕头",
+    "category": "小动作",
+    "file": "./assets/pets/claude/拍枕头.webp",
+    "frameWidth": 298,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 153,
+      "y": 33
+    }
+  },
+  "拆礼物": {
+    "id": "拆礼物",
+    "name": "拆礼物",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/拆礼物.webp",
+    "frameWidth": 316,
+    "frameHeight": 300,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 150,
+      "y": 25
+    }
+  },
+  "拨算盘珠": {
+    "id": "拨算盘珠",
+    "name": "拨算盘珠",
+    "category": "工作状态",
+    "file": "./assets/pets/claude/拨算盘珠.webp",
+    "frameWidth": 300,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 151,
+      "y": 35
+    }
+  },
+  "按音叉": {
+    "id": "按音叉",
+    "name": "按音叉",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/按音叉.webp",
+    "frameWidth": 258,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 194,
+      "y": 34
+    }
+  },
+  "挑鱼刺": {
+    "id": "挑鱼刺",
+    "name": "挑鱼刺",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/挑鱼刺.webp",
+    "frameWidth": 344,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 138,
+      "y": 33
+    }
+  },
+  "挠脚心": {
+    "id": "挠脚心",
+    "name": "挠脚心",
+    "category": "小动作",
+    "file": "./assets/pets/claude/挠脚心.webp",
+    "frameWidth": 261,
+    "frameHeight": 297,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 195,
+      "y": 34
+    }
+  },
+  "捏饭团": {
+    "id": "捏饭团",
+    "name": "捏饭团",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/捏饭团.webp",
+    "frameWidth": 259,
+    "frameHeight": 302,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 196,
+      "y": 34
+    }
+  },
+  "掌心接雪花": {
+    "id": "掌心接雪花",
+    "name": "掌心接雪花",
+    "category": "时节",
+    "file": "./assets/pets/claude/掌心接雪花.webp",
+    "frameWidth": 287,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 163,
+      "y": 0
+    }
+  },
+  "捏陶土": {
+    "id": "捏陶土",
+    "name": "捏陶土",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/捏陶土.webp",
+    "frameWidth": 263,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 190,
+      "y": 33
+    }
+  },
+  "揪耳朵": {
+    "id": "揪耳朵",
+    "name": "揪耳朵",
+    "category": "小动作",
+    "file": "./assets/pets/claude/揪耳朵.webp",
+    "frameWidth": 266,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 185,
+      "y": 34
+    }
+  },
+  "搓手哈气取暖": {
+    "id": "搓手哈气取暖",
+    "name": "搓手哈气取暖",
+    "category": "时节",
+    "file": "./assets/pets/claude/搓手哈气取暖.webp",
+    "frameWidth": 278,
+    "frameHeight": 293,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 176,
+      "y": 33
+    }
+  },
+  "摇小风铃": {
+    "id": "摇小风铃",
+    "name": "摇小风铃",
+    "category": "小动作",
+    "file": "./assets/pets/claude/摇小风铃.webp",
+    "frameWidth": 264,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 188,
+      "y": 35
+    }
+  },
+  "摇扇纳凉": {
+    "id": "摇扇纳凉",
+    "name": "摇扇纳凉",
+    "category": "时节",
+    "file": "./assets/pets/claude/摇扇纳凉.webp",
+    "frameWidth": 341,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 148,
+      "y": 33
+    }
+  },
+  "摇沙锤": {
+    "id": "摇沙锤",
+    "name": "摇沙锤",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/摇沙锤.webp",
+    "frameWidth": 266,
+    "frameHeight": 295,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 188,
+      "y": 30
+    }
+  },
+  "摇汽水瓶": {
+    "id": "摇汽水瓶",
+    "name": "摇汽水瓶",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/摇汽水瓶.webp",
+    "frameWidth": 277,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 190,
+      "y": 0
+    }
+  },
+  "插茱萸赏菊": {
+    "id": "插茱萸赏菊",
+    "name": "插茱萸赏菊",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/插茱萸赏菊.webp",
+    "frameWidth": 265,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 149,
+      "y": 0
+    }
+  },
+  "摇骰盅": {
+    "id": "摇骰盅",
+    "name": "摇骰盅",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/摇骰盅.webp",
+    "frameWidth": 355,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 191,
+      "y": 33
+    }
+  },
+  "摸肚子": {
+    "id": "摸肚子",
+    "name": "摸肚子",
+    "category": "小动作",
+    "file": "./assets/pets/claude/摸肚子.webp",
+    "frameWidth": 288,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 165,
+      "y": 35
+    }
+  },
+  "撸猫": {
+    "id": "撸猫",
+    "name": "撸猫",
+    "category": "娱乐休闲",
+    "file": "./assets/pets/claude/撸猫.webp",
+    "frameWidth": 260,
+    "frameHeight": 293,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 192,
+      "y": 33
+    }
+  },
+  "撑透明小伞": {
+    "id": "撑透明小伞",
+    "name": "撑透明小伞",
+    "category": "时节",
+    "file": "./assets/pets/claude/撑透明小伞.webp",
+    "frameWidth": 403,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 113,
+      "y": 0
+    }
+  },
+  "放孔明灯": {
+    "id": "放孔明灯",
+    "name": "放孔明灯",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/放孔明灯.webp",
+    "frameWidth": 223,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 196,
+      "y": 0
+    }
+  },
+  "放河灯": {
+    "id": "放河灯",
+    "name": "放河灯",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/放河灯.webp",
+    "frameWidth": 465,
+    "frameHeight": 319,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 75,
+      "y": 34
+    }
+  },
+  "晨间刷牙": {
+    "id": "晨间刷牙",
+    "name": "晨间刷牙",
+    "category": "日常起居",
+    "file": "./assets/pets/claude/晨间刷牙.webp",
+    "frameWidth": 271,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 178,
+      "y": 34
+    }
+  },
+  "涮火锅": {
+    "id": "涮火锅",
+    "name": "涮火锅",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/涮火锅.webp",
+    "frameWidth": 275,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 177,
+      "y": 35
+    }
+  },
+  "烤红薯": {
+    "id": "烤红薯",
+    "name": "烤红薯",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/烤红薯.webp",
+    "frameWidth": 264,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 191,
+      "y": 35
+    }
+  },
+  "甩手甩水": {
+    "id": "甩手甩水",
+    "name": "甩手甩水",
+    "category": "小动作",
+    "file": "./assets/pets/claude/甩手甩水.webp",
+    "frameWidth": 342,
+    "frameHeight": 306,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 148,
+      "y": 33
+    }
+  },
+  "磨墨": {
+    "id": "磨墨",
+    "name": "磨墨",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/磨墨.webp",
+    "frameWidth": 256,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 196,
+      "y": 35
+    }
+  },
+  "绕线轴": {
+    "id": "绕线轴",
+    "name": "绕线轴",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/绕线轴.webp",
+    "frameWidth": 269,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 182,
+      "y": 34
+    }
+  },
+  "穿针乞巧": {
+    "id": "穿针乞巧",
+    "name": "穿针乞巧",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/穿针乞巧.webp",
+    "frameWidth": 414,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 113,
+      "y": 10
+    }
+  },
+  "编草蚱蜢": {
+    "id": "编草蚱蜢",
+    "name": "编草蚱蜢",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/编草蚱蜢.webp",
+    "frameWidth": 289,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 169,
+      "y": 35
+    }
+  },
+  "糊纸伞骨": {
+    "id": "糊纸伞骨",
+    "name": "糊纸伞骨",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/糊纸伞骨.webp",
+    "frameWidth": 347,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 121,
+      "y": 1
+    }
+  },
+  "缝布偶": {
+    "id": "缝布偶",
+    "name": "缝布偶",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/缝布偶.webp",
+    "frameWidth": 272,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 179,
+      "y": 35
+    }
+  },
+  "翻花绳": {
+    "id": "翻花绳",
+    "name": "翻花绳",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/翻花绳.webp",
+    "frameWidth": 300,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 178,
+      "y": 35
+    }
+  },
+  "舀蜂蜜v2": {
+    "id": "舀蜂蜜v2",
+    "name": "舀蜂蜜v2",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/舀蜂蜜v2.webp",
+    "frameWidth": 285,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 170,
+      "y": 34
+    }
+  },
+  "萌化小幽灵": {
+    "id": "萌化小幽灵",
+    "name": "萌化小幽灵",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/萌化小幽灵.webp",
+    "frameWidth": 336,
+    "frameHeight": 305,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 135,
+      "y": 20
+    }
+  },
+  "舞狮头": {
+    "id": "舞狮头",
+    "name": "舞狮头",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/舞狮头.webp",
+    "frameWidth": 352,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 156,
+      "y": 0
+    }
+  },
+  "蝴蝶蜜蜂环绕头顶开花": {
+    "id": "蝴蝶蜜蜂环绕头顶开花",
+    "name": "蝴蝶蜜蜂环绕头顶开花",
+    "category": "魔法特效",
+    "file": "./assets/pets/claude/蝴蝶蜜蜂环绕头顶开花.webp",
+    "frameWidth": 566,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "被落叶淹没v2": {
+    "id": "被落叶淹没v2",
+    "name": "被落叶淹没v2",
+    "category": "时节",
+    "file": "./assets/pets/claude/被落叶淹没v2.webp",
+    "frameWidth": 566,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "被落叶淹没": {
+    "id": "被落叶淹没",
+    "name": "被落叶淹没",
+    "category": "时节",
+    "file": "./assets/pets/claude/被落叶淹没.webp",
+    "frameWidth": 481,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 41,
+      "y": 0
+    }
+  },
+  "装点圣诞树": {
+    "id": "装点圣诞树",
+    "name": "装点圣诞树",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/装点圣诞树.webp",
+    "frameWidth": 340,
+    "frameHeight": 318,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 128,
+      "y": 30
+    }
+  },
+  "装点圣诞树v2": {
+    "id": "装点圣诞树v2",
+    "name": "装点圣诞树v2",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/装点圣诞树v2.webp",
+    "frameWidth": 370,
+    "frameHeight": 296,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 119,
+      "y": 31
+    }
+  },
+  "讨糖南瓜灯": {
+    "id": "讨糖南瓜灯",
+    "name": "讨糖南瓜灯",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/讨糖南瓜灯.webp",
+    "frameWidth": 306,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 161,
+      "y": 34
+    }
+  },
+  "装点圣诞树v3": {
+    "id": "装点圣诞树v3",
+    "name": "装点圣诞树v3",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/装点圣诞树v3.webp",
+    "frameWidth": 295,
+    "frameHeight": 294,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 162,
+      "y": 32
+    }
+  },
+  "踩影子": {
+    "id": "踩影子",
+    "name": "踩影子",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/踩影子.webp",
+    "frameWidth": 290,
+    "frameHeight": 298,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 170,
+      "y": 33
+    }
+  },
+  "转手腕": {
+    "id": "转手腕",
+    "name": "转手腕",
+    "category": "小动作",
+    "file": "./assets/pets/claude/转手腕.webp",
+    "frameWidth": 276,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 183,
+      "y": 33
+    }
+  },
+  "转伞": {
+    "id": "转伞",
+    "name": "转伞",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/转伞.webp",
+    "frameWidth": 372,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 117,
+      "y": 0
+    }
+  },
+  "转盘子": {
+    "id": "转盘子",
+    "name": "转盘子",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/转盘子.webp",
+    "frameWidth": 268,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 185,
+      "y": 34
+    }
+  },
+  "转笔": {
+    "id": "转笔",
+    "name": "转笔",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/转笔.webp",
+    "frameWidth": 259,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 194,
+      "y": 35
+    }
+  },
+  "踢毽子": {
+    "id": "踢毽子",
+    "name": "踢毽子",
+    "category": "娱乐休闲",
+    "file": "./assets/pets/claude/踢毽子.webp",
+    "frameWidth": 272,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 187,
+      "y": 0
+    }
+  },
+  "轻快记录": {
+    "id": "轻快记录",
+    "name": "轻快记录",
+    "category": "工作状态",
+    "file": "./assets/pets/claude/轻快记录.webp",
+    "frameWidth": 267,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 185,
+      "y": 35
+    }
+  },
+  "闻咖啡豆": {
+    "id": "闻咖啡豆",
+    "name": "闻咖啡豆",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/闻咖啡豆.webp",
+    "frameWidth": 289,
+    "frameHeight": 310,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 197,
+      "y": 34
+    }
+  },
+  "书页拍打节奏": {
+    "id": "书页拍打节奏",
+    "name": "书页拍打节奏",
+    "category": "娱乐休闲",
+    "file": "./assets/pets/claude/书页拍打节奏.webp",
+    "frameWidth": 285,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 167,
+      "y": 34
+    }
+  },
+  "书灵现世": {
+    "id": "书灵现世",
+    "name": "书灵现世",
+    "category": "魔法特效",
+    "file": "./assets/pets/claude/书灵现世.webp",
+    "frameWidth": 314,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 162,
+      "y": 0
+    }
+  },
+  "骑木马": {
+    "id": "骑木马",
+    "name": "骑木马",
+    "category": "娱乐休闲",
+    "file": "./assets/pets/claude/骑木马.webp",
+    "frameWidth": 348,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 153,
+      "y": 10
+    }
+  },
+  "原地专心玩魔方": {
+    "id": "原地专心玩魔方",
+    "name": "原地专心玩魔方",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/原地专心玩魔方.webp",
+    "frameWidth": 358,
+    "frameHeight": 302,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 92,
+      "y": 23
+    }
+  },
+  "偷吃零食被抓住": {
+    "id": "偷吃零食被抓住",
+    "name": "偷吃零食被抓住",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/偷吃零食被抓住.webp",
+    "frameWidth": 272,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 178,
+      "y": 34
+    }
+  },
+  "原地敲击桌面互动": {
+    "id": "原地敲击桌面互动",
+    "name": "原地敲击桌面互动",
+    "category": "小动作",
+    "file": "./assets/pets/claude/原地敲击桌面互动.webp",
+    "frameWidth": 286,
+    "frameHeight": 289,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 166,
+      "y": 36
+    }
+  },
+  "原地蹲下玩玩具汽车": {
+    "id": "原地蹲下玩玩具汽车",
+    "name": "原地蹲下玩玩具汽车",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/原地蹲下玩玩具汽车.webp",
+    "frameWidth": 332,
+    "frameHeight": 306,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 151,
+      "y": 34
+    }
+  },
+  "吃白饭": {
+    "id": "吃白饭",
+    "name": "吃白饭",
+    "category": "吃喝",
+    "file": "./assets/pets/claude/吃白饭.webp",
+    "frameWidth": 324,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 176,
+      "y": 34
+    }
+  },
+  "可爱宅舞": {
+    "id": "可爱宅舞",
+    "name": "可爱宅舞",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/可爱宅舞.webp",
+    "frameWidth": 268,
+    "frameHeight": 295,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 185,
+      "y": 30
+    }
+  },
+  "吹泡泡特效": {
+    "id": "吹泡泡特效",
+    "name": "吹泡泡特效",
+    "category": "娱乐休闲",
+    "file": "./assets/pets/claude/吹泡泡特效.webp",
+    "frameWidth": 282,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 164,
+      "y": 0
+    }
+  },
+  "小提琴演奏": {
+    "id": "小提琴演奏",
+    "name": "小提琴演奏",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/小提琴演奏.webp",
+    "frameWidth": 287,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 163,
+      "y": 34
+    }
+  },
+  "悠闲哼歌": {
+    "id": "悠闲哼歌",
+    "name": "悠闲哼歌",
+    "category": "娱乐休闲",
+    "file": "./assets/pets/claude/悠闲哼歌.webp",
+    "frameWidth": 338,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 146,
+      "y": 0
+    }
+  },
+  "整体换装试色": {
+    "id": "整体换装试色",
+    "name": "整体换装试色",
+    "category": "换装造型",
+    "file": "./assets/pets/claude/整体换装试色.webp",
+    "frameWidth": 311,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 163,
+      "y": 35
+    }
+  },
+  "深度思考碎碎念v4": {
+    "id": "深度思考碎碎念v4",
+    "name": "深度思考碎碎念v4",
+    "category": "碎碎念",
+    "file": "./assets/pets/claude/深度思考碎碎念v4.webp",
+    "frameWidth": 336,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 155,
+      "y": 3
+    }
+  },
+  "玩游戏气急败坏": {
+    "id": "玩游戏气急败坏",
+    "name": "玩游戏气急败坏",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/玩游戏气急败坏.webp",
+    "frameWidth": 297,
+    "frameHeight": 305,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 158,
+      "y": 34
+    }
+  },
+  "被吓一跳": {
+    "id": "被吓一跳",
+    "name": "被吓一跳",
+    "category": "情绪反应",
+    "file": "./assets/pets/claude/被吓一跳.webp",
+    "frameWidth": 289,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 181,
+      "y": 33
+    }
+  },
+  "玩水枪": {
+    "id": "玩水枪",
+    "name": "玩水枪",
+    "category": "玩耍",
+    "file": "./assets/pets/claude/玩水枪.webp",
+    "frameWidth": 624,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "超大伸懒腰": {
+    "id": "超大伸懒腰",
+    "name": "超大伸懒腰",
+    "category": "日常起居",
+    "file": "./assets/pets/claude/超大伸懒腰.webp",
+    "frameWidth": 280,
+    "frameHeight": 292,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 173,
+      "y": 33
+    }
+  },
+  "接雨滴": {
+    "id": "接雨滴",
+    "name": "接雨滴",
+    "category": "时节",
+    "file": "./assets/pets/claude/接雨滴.webp",
+    "frameWidth": 332,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 144,
+      "y": 0
+    }
+  },
+  "掰手指": {
+    "id": "掰手指",
+    "name": "掰手指",
+    "category": "小动作",
+    "file": "./assets/pets/claude/掰手指.webp",
+    "frameWidth": 253,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 199,
+      "y": 34
+    }
+  },
+  "描瓷纹": {
+    "id": "描瓷纹",
+    "name": "描瓷纹",
+    "category": "手工节日",
+    "file": "./assets/pets/claude/描瓷纹.webp",
+    "frameWidth": 253,
+    "frameHeight": 290,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 199,
+      "y": 35
+    }
+  },
+  "放风筝": {
+    "id": "放风筝",
+    "name": "放风筝",
+    "category": "时节",
+    "file": "./assets/pets/claude/放风筝.webp",
+    "frameWidth": 413,
+    "frameHeight": 320,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 100,
+      "y": 2
+    }
+  },
+  "敲三角铁": {
+    "id": "敲三角铁",
+    "name": "敲三角铁",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/敲三角铁.webp",
+    "frameWidth": 289,
+    "frameHeight": 289,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 164,
+      "y": 36
+    }
+  },
+  "敲木鱼": {
+    "id": "敲木鱼",
+    "name": "敲木鱼",
+    "category": "才艺表演",
+    "file": "./assets/pets/claude/敲木鱼.webp",
+    "frameWidth": 257,
+    "frameHeight": 291,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12,
+    "facing": "left",
+    "sourceOffset": {
+      "x": 192,
+      "y": 34
+    }
+  }
+}

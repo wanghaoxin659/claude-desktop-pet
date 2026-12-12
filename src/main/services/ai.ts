@@ -166,6 +166,15 @@ export class AIService {
   private initialized = false;
   private currentSessionId = `session-${Date.now()}`;
   private conversationHistory: Message[] = [];
+  // 动作包里可用的全部动作（由渲染层加载 manifest 后注册）
+  private availableActions: Array<{ key: string; name: string; category: string }> = [];
+
+  /** 注册动作包里可用的全部动作，供提示词和 set_animation 使用 */
+  setAvailableActions(actions: Array<{ key: string; name: string; category: string }>): void {
+    if (Array.isArray(actions) && actions.length) {
+      this.availableActions = actions;
+    }
+  }
 
   constructor() {
     this.memoryService = MemoryService.getInstance();
@@ -224,7 +233,7 @@ export class AIService {
   getTools(): ToolDefinition[] {
     if (!this.config.ai.useTools) return [];
 
-    return [
+    const tools: ToolDefinition[] = [
       {
         name: 'read_file',
         description: '读取文件内容',
@@ -560,10 +569,10 @@ export class AIService {
           properties: {
             animation: {
               type: 'string',
-              enum: ['idle', 'wave', 'sleep', 'think', 'celebrate', 'curious', 'concerned', 'shy', 'bow', 'sit', 'walk'],
-              description: '动画名称：idle(待机)、wave(挥手)、sleep(睡觉)、think(思考)、celebrate(庆祝)、curious(好奇)、concerned(担心)、shy(害羞)、bow(鞠躬)、sit(坐下)、walk(走路)'
+              enum: ['idle', 'walk', 'drag', 'wave', 'laugh', 'shy', 'angry', 'happy', 'think', 'celebrate', 'concerned', 'busy', 'tidy', 'sleep', 'sit', 'dance', 'wake', 'yawn', 'talk', 'look', 'rubeyes', 'bow', 'proud', 'curious', 'sway', 'run', 'wind', 'breath'],
+              description: '动画名称：idle(待机)、walk(走路)、drag(被拖拽)、wave(挥手)、laugh(大笑)、shy(害羞)、angry(生气)、happy(开心)、think(思考)、celebrate(庆祝)、concerned(担心)、busy(忙碌)、tidy(整理)、sleep(睡觉)、sit(坐下)、dance(跳舞)、wake(醒来)、yawn(打哈欠)、talk(说话)、look(看看)、rubeyes(揉眼睛)、bow(鞠躬)、proud(自豪)、curious(好奇)、sway(摇摆)、run(奔跑)、wind(被风吹)、breath(呼吸)'
             },
-            duration: { type: 'number', description: '持续时间(毫秒)，0表示循环直到下一个动画', default: 3000 }
+            duration: { type: 'number', description: '持续时间(毫秒)，0表示循环直到下一个动画', default: 5000 }
           },
           required: ['animation'],
         },
@@ -723,6 +732,26 @@ export class AIService {
       },
       // ===== 屏幕能力：OCR + 像人一样点按/输入 =====
       {
+        name: 'read_clipboard',
+        description:
+          '读取剪贴板里的文字。发消息后可以用它确认送出去的到底是不是用户原话；' +
+          '也可以看看用户刚复制了什么',
+        parameters: {
+          type: 'object',
+          properties: {},
+        },
+      },
+      {
+        name: 'list_windows',
+        description:
+          '列出当前打开的窗口（哪个应用、窗口标题、位置），并告诉哪个应用在前台。' +
+          '不确定某个应用叫什么名字、或者不知道它有没有打开时，先查这个',
+        parameters: {
+          type: 'object',
+          properties: {},
+        },
+      },
+      {
         name: 'screen_find_text',
         description: '在屏幕上找文字（OCR），返回文字和坐标',
         parameters: {
@@ -796,6 +825,23 @@ export class AIService {
         },
       },
     ];
+
+    // 动作包加载完成后，把全部动作补进 set_animation 的 enum/描述
+    const setAnim = tools.find((t) => t.name === 'set_animation');
+    if (setAnim && this.availableActions.length) {
+      const params = setAnim.parameters as {
+        properties?: Record<string, { enum?: string[]; description?: string }>;
+      };
+      const animationProp = params.properties?.animation;
+      if (animationProp) {
+        animationProp.enum = this.availableActions.map((a) => a.key);
+        animationProp.description = `动画名称（共 ${this.availableActions.length} 个）：${this.availableActions
+          .map((a) => (a.key === a.name ? a.key : `${a.key}(${a.name})`))
+          .join('、')}`;
+      }
+    }
+
+    return tools;
   }
 
   async chat(request: ChatRequest): Promise<ChatResponse> {
@@ -892,7 +938,7 @@ ${memoryContext}
 【我知道的应用】: ${knownApps}
 
 【我的工具】（用户让你做动作/表情/操控软件时，必须调用工具，不能只说话）：
-- set_animation(animation, duration?)：挥手/idle/wave/sleep/think/celebrate/curious/concerned/shy/bow/sit/walk
+- set_animation(animation, duration?)：idle/walk/drag/wave/laugh/shy/angry/happy/think/celebrate/concerned/busy/tidy/sleep/sit/dance/wake/yawn/talk/look/rubeyes/bow/proud/curious/sway/run/wind/breath${this.availableActions.length ? `\n  动作包里还可以直接叫出这些动作（animation 填名字即可）：${this.availableActions.map((a) => a.key).join('、')}` : ''}
 - set_mood(mood)：neutral/happy/curious/thinking/sleepy/excited/concerned/proud
 - launch_app(appName)：打开任意应用，支持中文名和已安装的第三方 App
 - activate_app(appName)：把应用切到前台
@@ -913,6 +959,8 @@ ${memoryContext}
 - screen_click_text(query, double?)：点屏幕上出现的文字，如「搜索」「播放」「稻香」
 - screen_type(text)：把文字粘贴到当前光标处（中文没问题）
 - screen_key(key, modifiers?)：给当前前台应用发按键/快捷键
+- read_clipboard()：读剪贴板里的文字。发完消息后用它确认送出去的是不是用户原话；也能看用户刚复制了什么
+- list_windows()：列出当前打开的窗口和前台应用。不确定某个应用叫什么名字、或不知道它有没有打开时，先查这个
 - wechat_send_message(contact, message)：在微信里给某个联系人发消息
 
 【做事方式】
@@ -932,6 +980,7 @@ ${memoryContext}
 7. 回复要短，1~3 句，先给结果；不要解释内部过程，不要输出 JSON、日志或思考过程。做不到就直说哪一步卡住了，需要什么权限。
 8. 发消息（wechat_send_message 等）时，contact 和 message 必须原样使用用户说的名字和原文，禁止润色、翻译、加称呼或落款；不确定「发给谁」「发什么」时先问用户。
 9. 工具返回 error 时，必须如实告诉用户哪一步没做成、原因是什么；严禁在没有成功返回时说「已经发送/已经做好了」。
+10. 输入中文/任何非 ASCII 文字时，只能用 ui_type、screen_type、automate_type（这三条走剪贴板粘贴）。绝对不要在 AppleScript 里用 keystroke 打中文（实测会变成「啊啊啊啊啊」这类乱码）；run_applescript 只用来做点击、取值等不含正文的操作。
 
 当前时间: ${new Date().toLocaleString('zh-CN')}
 平台: ${process.platform}
@@ -1339,9 +1388,23 @@ ${memoryContext}
             result = { count: apps.length, apps: apps.slice(0, 100) };
             break;
           }
-          case 'run_applescript':
-            result = await this.appLauncher.runAppleScript(call.arguments.script as string);
+          case 'run_applescript': {
+            const script = (call.arguments.script as string) || '';
+            // AppleScript 的 keystroke 打中文必然乱码（实测「你好世界」→「啊啊啊啊啊」）。
+            // 直接拦下来，让模型改用 ui_type / screen_type 的剪贴板粘贴路径。
+            const badKeystroke = /keystroke\s+"([^"]*)"/i.exec(script);
+            if (badKeystroke && /[^\x00-\x7F]/.test(badKeystroke[1])) {
+              result = {
+                success: false,
+                error:
+                  'AppleScript 的 keystroke 不能输入中文（会变成乱码）。' +
+                  '请改用 ui_type 或 screen_type 输入文字。',
+              };
+              break;
+            }
+            result = await this.appLauncher.runAppleScript(script);
             break;
+          }
           case 'check_accessibility': {
             const status = await this.appLauncher.checkAccessibility(false);
             result = status.trusted
@@ -1352,6 +1415,12 @@ ${memoryContext}
                 };
             break;
           }
+          case 'read_clipboard':
+            result = await this.appLauncher.readClipboard();
+            break;
+          case 'list_windows':
+            result = await this.appLauncher.listWindows();
+            break;
           case 'screen_find_text':
             result = await this.appLauncher.screenFindText((call.arguments.query as string) || '');
             break;

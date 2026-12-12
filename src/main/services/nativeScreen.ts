@@ -19,12 +19,36 @@ export interface OcrResult {
   items: OcrItem[];
 }
 
+/** 屏幕上的一个窗口 */
+export interface WindowInfo {
+  id: number;
+  owner: string;
+  name: string;
+  layer: number;
+  pid: number;
+  bundleId: string;
+  frontmost: boolean;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** 当前前台应用 */
+export interface FrontmostApp {
+  name: string;
+  pid: number;
+  bundleId: string;
+}
+
 interface NativeScreen {
   ocr(query?: string): string;
   ocrWindow(appName: string, query?: string): string;
   click(x: number, y: number, clicks?: number): void;
   clickPid(pid: number, x: number, y: number, clicks?: number): void;
   writeClipboard(text: string): void;
+  readClipboard(): string;
+  frontmostApp(): string;
   key(keyCode: number, modifiers: string): void;
   keyPid(pid: number, keyCode: number, modifiers: string): void;
   typeUnicode(text: string): void;
@@ -34,6 +58,7 @@ interface NativeScreen {
   winList(): string;
   captureWindowLegacy(windowId: number, path: string): void;
   requestScreenAccess(): boolean;
+  preflightScreenAccess(): boolean;
 }
 
 let nativeModule: NativeScreen | null = null;
@@ -44,6 +69,9 @@ function getNative(): NativeScreen {
   if (loadFailure) throw new Error(loadFailure);
 
   const candidates: string[] = [];
+  // 外部运行时（部署用）里的原生模块优先，避免用回 asar 里那份旧的
+  const runtimeDir = process.env.CLAUDE_PET_RUNTIME_DIR;
+  if (runtimeDir) candidates.push(path.join(runtimeDir, 'native', 'screen.node'));
   try {
     const { app } = require('electron') as typeof import('electron');
     if (app?.isPackaged) {
@@ -85,6 +113,15 @@ export function hasScreenAccess(): boolean {
 export function requestScreenAccess(): boolean {
   try {
     return getNative().requestScreenAccess();
+  } catch {
+    return false;
+  }
+}
+
+/** 只查询屏幕录制权限，不弹窗（用于区分「没授权」和「刚弹窗还没点」） */
+export function preflightScreenAccess(): boolean {
+  try {
+    return getNative().preflightScreenAccess();
   } catch {
     return false;
   }
@@ -142,6 +179,16 @@ export function writeClipboard(text: string): void {
   getNative().writeClipboard(text);
 }
 
+/** 读取剪贴板里的文本（用来确认「送出去的到底是不是原话」） */
+export function readClipboard(): string {
+  return getNative().readClipboard();
+}
+
+/** 当前前台应用（名字 / 进程号 / bundle id） */
+export function frontmostApp(): FrontmostApp {
+  return JSON.parse(getNative().frontmostApp()) as FrontmostApp;
+}
+
 /** 发送按键，modifiers 可包含 'cmd' / 'shift' / 'option' / 'control' */
 export function pressKey(keyCode: number, modifiers: string[] = []): void {
   getNative().key(keyCode, modifiers.join(' '));
@@ -162,18 +209,9 @@ export function screenshotWindow(appName: string, path: string): void {
   getNative().screenshotWindow(appName, path);
 }
 
-/** 列出屏幕上的窗口（owner / 层级 / 位置） */
-export function winList(): Array<{
-  id: number;
-  owner: string;
-  name: string;
-  layer: number;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}> {
-  return JSON.parse(getNative().winList());
+/** 列出屏幕上的窗口（owner / 层级 / 位置 / 进程号 / 是否前台） */
+export function winList(): WindowInfo[] {
+  return JSON.parse(getNative().winList()) as WindowInfo[];
 }
 
 /** 用旧接口截某个窗口（窗口被挡住也能截到） */

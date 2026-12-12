@@ -4,6 +4,10 @@ node_modules/
 # Build output
 dist/
 release/
+release-share/
+
+# Local backups
+*.bak2
 
 # Environment
 .env
@@ -33,3 +37,7 @@ coverage/
 *.tsbuildinfo
 .eslintcache
 .apikeys.json
+
+# Python
+__pycache__/
+*.pyc

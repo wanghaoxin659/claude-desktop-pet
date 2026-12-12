@@ -25,7 +25,23 @@ export type PetAnimationState =
   | 'wave'
   | 'sit'
   | 'shy'
-  | 'bow';
+  | 'bow'
+  // 新增 16 个动作（完整 27 个）
+  | 'dance'
+  | 'wake'
+  | 'yawn'
+  | 'look'
+  | 'rubeyes'
+  | 'proud'
+  | 'sway'
+  | 'run'
+  | 'wind'
+  | 'breath'
+  | 'busy'
+  | 'tidy'
+  | 'laugh'
+  | 'angry'
+  | 'happy';
 
 export interface PetState {
   position: PetPosition;

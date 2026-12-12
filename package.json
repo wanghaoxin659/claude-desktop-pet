@@ -50,8 +50,7 @@
     },
     "files": [
       "dist/**/*",
-      "assets/**/*",
-      ".apikeys.json"
+      "assets/**/*"
     ],
     "extraResources": [
       {

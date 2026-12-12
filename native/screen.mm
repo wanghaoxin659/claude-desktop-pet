@@ -14,6 +14,40 @@ struct OcrItem {
   double x, y, w, h, confidence;
 };
 
+// 异步回调的结果容器。
+//
+// 为什么不能用 __block 变量：
+//   回调触发后，系统会立刻释放那个 block，__block 变量的 byref 存储随之释放；
+//   主线程从信号量醒来后还在读它 → use-after-free → objc_msgSend 收到野指针
+//   → SIGSEGV，表现为「桌宠突然消失」。这是竞态，所以只是偶发。
+//   （崩溃报告：Claude Desktop Pet-*.ips，EXC_BAD_ACCESS / screen.node Ocr）
+//
+// 换成这个容器后：主线程持有强引用，回调只往里写，生命周期交给 ARC 管，
+// 谁最后放手谁释放，不会出现悬垂指针。
+@interface PetAsyncBox : NSObject {
+  CGImageRef _image;
+}
+@property (strong) id content;
+@property (strong) NSError *error;
+- (void)setImage:(CGImageRef)image;
+- (CGImageRef)image;
+- (void)clearImage;
+@end
+
+@implementation PetAsyncBox
+- (void)setImage:(CGImageRef)image {
+  if (_image) CGImageRelease(_image);
+  _image = image ? CGImageRetain(image) : NULL;
+}
+- (CGImageRef)image { return _image; }
+- (void)clearImage {
+  if (_image) { CGImageRelease(_image); _image = NULL; }
+}
+- (void)dealloc {
+  if (_image) CGImageRelease(_image);
+}
+@end
+
 static CGRect mainBounds() {
   return CGDisplayBounds(CGMainDisplayID());
 }
@@ -102,21 +136,22 @@ static napi_value Ocr(napi_env env, napi_callback_info info) {
       return nullptr;
     }
 
-    __block SCShareableContent *content = nil;
-    __block NSError *shareError = nil;
+    PetAsyncBox *shareBox = [PetAsyncBox new];
     // 刚切换应用/显示器刚唤醒时，第一次枚举可能拿到空列表，重试几次
     for (int attempt = 0; attempt < 6; attempt++) {
       dispatch_semaphore_t shareSem = dispatch_semaphore_create(0);
       [SCShareableContent getShareableContentWithCompletionHandler:^(SCShareableContent * _Nullable c, NSError * _Nullable e) {
-        content = c;
-        shareError = e;
+        shareBox.content = c;
+        shareBox.error = e;
         dispatch_semaphore_signal(shareSem);
       }];
       dispatch_semaphore_wait(shareSem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)));
-      if (content.displays.count > 0) break;
-      shareError = nil;
+      if ([(SCShareableContent *)shareBox.content displays].count > 0) break;
+      shareBox.error = nil;
       usleep(400 * 1000);
     }
+    SCShareableContent *content = (SCShareableContent *)shareBox.content;
+    NSError *shareError = shareBox.error;
     if (shareError || !content.displays.count) {
       napi_throw_error(env, nullptr, shareError ? [[shareError localizedDescription] UTF8String] : "no_displays");
       return nullptr;
@@ -136,17 +171,18 @@ static napi_value Ocr(napi_env env, napi_callback_info info) {
     config.width = (NSUInteger)display.width;
     config.height = (NSUInteger)display.height;
 
-    __block CGImageRef image = NULL;
-    __block NSError *captureError = nil;
+    PetAsyncBox *capBox = [PetAsyncBox new];
     dispatch_semaphore_t captureSem = dispatch_semaphore_create(0);
     [SCScreenshotManager captureImageWithFilter:filter configuration:config
         completionHandler:^(CGImageRef _Nullable img, NSError * _Nullable e) {
-          if (img) image = CGImageRetain(img);
-          captureError = e;
+          if (img) [capBox setImage:img];
+          capBox.error = e;
           dispatch_semaphore_signal(captureSem);
         }];
     dispatch_semaphore_wait(captureSem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)));
+    CGImageRef image = [capBox image];
     if (!image) {
+      NSError *captureError = capBox.error;
       napi_throw_error(env, nullptr, captureError ? [[captureError localizedDescription] UTF8String] : "capture_failed");
       return nullptr;
     }
@@ -168,7 +204,7 @@ static napi_value Ocr(napi_env env, napi_callback_info info) {
     NSError *error = nil;
     [handler performRequests:@[request] error:&error];
     if (error) {
-      CGImageRelease(image);
+      [capBox clearImage];
       napi_throw_error(env, nullptr, [[error localizedDescription] UTF8String]);
       return nullptr;
     }
@@ -190,7 +226,7 @@ static napi_value Ocr(napi_env env, napi_callback_info info) {
       }];
     }
 
-    CGImageRelease(image);
+    [capBox clearImage];
 
     NSMutableString *json = [NSMutableString stringWithString:@"{\"bounds\":{\"x\":0,\"y\":0,\"width\":"];
     [json appendFormat:@"%.1f,\"height\":%.1f},\"items\":[", bounds.size.width, bounds.size.height];
@@ -336,18 +372,20 @@ static napi_value Screenshot(napi_env env, napi_callback_info info) {
     return nullptr;
   }
 
-  __block SCShareableContent *content = nil;
+  PetAsyncBox *shareBox = [PetAsyncBox new];
   dispatch_semaphore_t sem = dispatch_semaphore_create(0);
   for (int attempt = 0; attempt < 6; attempt++) {
     [SCShareableContent getShareableContentWithCompletionHandler:^(SCShareableContent * _Nullable c, NSError * _Nullable e) {
-      content = c;
+      shareBox.content = c;
+      shareBox.error = e;
       dispatch_semaphore_signal(sem);
     }];
     dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)));
-    if (content.displays.count > 0) break;
+    if ([(SCShareableContent *)shareBox.content displays].count > 0) break;
     sem = dispatch_semaphore_create(0);
     usleep(400 * 1000);
   }
+  SCShareableContent *content = (SCShareableContent *)shareBox.content;
   if (!content.displays.count) {
     napi_throw_error(env, nullptr, "no_displays");
     return nullptr;
@@ -363,14 +401,16 @@ static napi_value Screenshot(napi_env env, napi_callback_info info) {
   config.width = display.width;
   config.height = display.height;
 
-  __block CGImageRef image = NULL;
+  PetAsyncBox *capBox = [PetAsyncBox new];
   dispatch_semaphore_t capSem = dispatch_semaphore_create(0);
   [SCScreenshotManager captureImageWithFilter:filter configuration:config
       completionHandler:^(CGImageRef _Nullable img, NSError * _Nullable e) {
-        if (img) image = CGImageRetain(img);
+        if (img) [capBox setImage:img];
+        capBox.error = e;
         dispatch_semaphore_signal(capSem);
       }];
   dispatch_semaphore_wait(capSem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)));
+  CGImageRef image = [capBox image];
   if (!image) {
     napi_throw_error(env, nullptr, "capture_failed");
     return nullptr;
@@ -382,7 +422,7 @@ static napi_value Screenshot(napi_env env, napi_callback_info info) {
     CGImageDestinationFinalize(dest);
     CFRelease(dest);
   }
-  CGImageRelease(image);
+  [capBox clearImage];
   napi_value undefined;
   napi_get_undefined(env, &undefined);
   return undefined;
@@ -390,6 +430,14 @@ static napi_value Screenshot(napi_env env, napi_callback_info info) {
 
 static napi_value RequestScreenAccess(napi_env env, napi_callback_info info) {
   bool granted = CGRequestScreenCaptureAccess();
+  napi_value result;
+  napi_get_boolean(env, granted, &result);
+  return result;
+}
+
+// 只查询、不弹窗：用来区分「没授权」和「刚弹窗还没点」
+static napi_value PreflightScreenAccess(napi_env env, napi_callback_info info) {
+  bool granted = CGPreflightScreenCaptureAccess();
   napi_value result;
   napi_get_boolean(env, granted, &result);
   return result;
@@ -425,20 +473,21 @@ static napi_value OcrWindow(napi_env env, napi_callback_info info) {
       return nullptr;
     }
 
-    __block SCShareableContent *content = nil;
-    __block NSError *shareError = nil;
+    PetAsyncBox *shareBox = [PetAsyncBox new];
     for (int attempt = 0; attempt < 6; attempt++) {
       dispatch_semaphore_t shareSem = dispatch_semaphore_create(0);
       [SCShareableContent getShareableContentWithCompletionHandler:^(SCShareableContent * _Nullable c, NSError * _Nullable e) {
-        content = c;
-        shareError = e;
+        shareBox.content = c;
+        shareBox.error = e;
         dispatch_semaphore_signal(shareSem);
       }];
       dispatch_semaphore_wait(shareSem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)));
-      if (content.windows.count > 0) break;
-      shareError = nil;
+      if ([(SCShareableContent *)shareBox.content windows].count > 0) break;
+      shareBox.error = nil;
       usleep(400 * 1000);
     }
+    SCShareableContent *content = (SCShareableContent *)shareBox.content;
+    NSError *shareError = shareBox.error;
     if (shareError || !content.windows.count) {
       napi_throw_error(env, nullptr, shareError ? [[shareError localizedDescription] UTF8String] : "no_windows");
       return nullptr;
@@ -472,23 +521,24 @@ static napi_value OcrWindow(napi_env env, napi_callback_info info) {
     config.width = (NSUInteger)MAX((CGFloat)1, target.frame.size.width * scale);
     config.height = (NSUInteger)MAX((CGFloat)1, target.frame.size.height * scale);
 
-    __block CGImageRef image = NULL;
-    __block NSError *captureError = nil;
+    PetAsyncBox *capBox = [PetAsyncBox new];
     dispatch_semaphore_t captureSem = dispatch_semaphore_create(0);
     [SCScreenshotManager captureImageWithFilter:filter configuration:config
         completionHandler:^(CGImageRef _Nullable img, NSError * _Nullable e) {
-          if (img) image = CGImageRetain(img);
-          captureError = e;
+          if (img) [capBox setImage:img];
+          capBox.error = e;
           dispatch_semaphore_signal(captureSem);
         }];
     dispatch_semaphore_wait(captureSem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)));
+    CGImageRef image = [capBox image];
     if (!image) {
+      NSError *captureError = capBox.error;
       napi_throw_error(env, nullptr, captureError ? [[captureError localizedDescription] UTF8String] : "capture_failed");
       return nullptr;
     }
 
     NSString *json = ocrJson(image, target.frame, query);
-    CGImageRelease(image);
+    [capBox clearImage];
     if (!json) {
       napi_throw_error(env, nullptr, "ocr_failed");
       return nullptr;
@@ -619,18 +669,20 @@ static napi_value ScreenshotWindow(napi_env env, napi_callback_info info) {
       return nullptr;
     }
 
-    __block SCShareableContent *content = nil;
+    PetAsyncBox *shareBox = [PetAsyncBox new];
     dispatch_semaphore_t shareSem = dispatch_semaphore_create(0);
     for (int attempt = 0; attempt < 6; attempt++) {
       [SCShareableContent getShareableContentWithCompletionHandler:^(SCShareableContent * _Nullable c, NSError * _Nullable e) {
-        content = c;
+        shareBox.content = c;
+        shareBox.error = e;
         dispatch_semaphore_signal(shareSem);
       }];
       dispatch_semaphore_wait(shareSem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)));
-      if (content.windows.count > 0) break;
+      if ([(SCShareableContent *)shareBox.content windows].count > 0) break;
       shareSem = dispatch_semaphore_create(0);
       usleep(400 * 1000);
     }
+    SCShareableContent *content = (SCShareableContent *)shareBox.content;
     if (!content.windows.count) {
       napi_throw_error(env, nullptr, "no_windows");
       return nullptr;
@@ -663,17 +715,18 @@ static napi_value ScreenshotWindow(napi_env env, napi_callback_info info) {
     config.width = (NSUInteger)MAX((CGFloat)1, target.frame.size.width * 2);
     config.height = (NSUInteger)MAX((CGFloat)1, target.frame.size.height * 2);
 
-    __block CGImageRef image = NULL;
-    __block NSError *captureError = nil;
+    PetAsyncBox *capBox = [PetAsyncBox new];
     dispatch_semaphore_t captureSem = dispatch_semaphore_create(0);
     [SCScreenshotManager captureImageWithFilter:filter configuration:config
         completionHandler:^(CGImageRef _Nullable img, NSError * _Nullable e) {
-          if (img) image = CGImageRetain(img);
-          captureError = e;
+          if (img) [capBox setImage:img];
+          capBox.error = e;
           dispatch_semaphore_signal(captureSem);
         }];
     dispatch_semaphore_wait(captureSem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)));
+    CGImageRef image = [capBox image];
     if (!image) {
+      NSError *captureError = capBox.error;
       napi_throw_error(env, nullptr, captureError ? [[captureError localizedDescription] UTF8String] : "capture_failed");
       return nullptr;
     }
@@ -684,32 +737,80 @@ static napi_value ScreenshotWindow(napi_env env, napi_callback_info info) {
       CGImageDestinationFinalize(dest);
       CFRelease(dest);
     }
-    CGImageRelease(image);
+    [capBox clearImage];
     napi_value undefined;
     napi_get_undefined(env, &undefined);
     return undefined;
   }
 }
 
-// 列出屏幕上的窗口（owner / 层级 / 位置），调试用
+// 读剪贴板里的文本（用来确认「送出去的到底是不是原话」）
+static napi_value ReadClipboard(napi_env env, napi_callback_info info) {
+  @autoreleasepool {
+    NSPasteboard *board = [NSPasteboard generalPasteboard];
+    NSString *text = [board stringForType:NSPasteboardTypeString];
+    if (!text) text = @"";
+    napi_value value;
+    napi_create_string_utf8(env, [text UTF8String], NAPI_AUTO_LENGTH, &value);
+    return value;
+  }
+}
+
+// 当前前台应用（名字 / 进程号 / bundle id）
+static napi_value FrontmostApp(napi_env env, napi_callback_info info) {
+  @autoreleasepool {
+    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
+    NSDictionary *dict = @{
+      @"name": front.localizedName ?: @"",
+      @"pid": @(front.processIdentifier),
+      @"bundleId": front.bundleIdentifier ?: @"",
+    };
+    NSData *data = [NSJSONSerialization dataWithJSONObject:dict options:0 error:nil];
+    NSString *json = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : @"{}";
+    napi_value value;
+    napi_create_string_utf8(env, [json UTF8String], NAPI_AUTO_LENGTH, &value);
+    return value;
+  }
+}
+
+// 列出屏幕上的窗口（owner / 层级 / 位置 / 进程号 / 是否前台）
 static napi_value WinList(napi_env env, napi_callback_info info) {
   @autoreleasepool {
+    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
+    int frontPid = front.processIdentifier;
+
+    // CGWindow 的公开 API 没有 bundle id 字段，用 pid 反查
+    NSMutableDictionary<NSNumber *, NSString *> *bundleByPid = [NSMutableDictionary dictionary];
+    for (NSRunningApplication *app in [[NSWorkspace sharedWorkspace] runningApplications]) {
+      if (app.bundleIdentifier) bundleByPid[@(app.processIdentifier)] = app.bundleIdentifier;
+    }
+
     CFArrayRef raw = CGWindowListCopyWindowInfo((CGWindowListOption)kCGWindowListOptionOnScreenOnly, kCGNullWindowID);
-    NSMutableString *json = [NSMutableString stringWithString:@"["];
-    BOOL first = YES;
+    NSMutableArray *list = [NSMutableArray array];
     for (NSDictionary *w in (__bridge NSArray *)raw) {
       NSString *owner = w[(id)kCGWindowOwnerName] ?: @"";
       NSString *name = w[(id)kCGWindowName] ?: @"";
       NSNumber *layer = w[(id)kCGWindowLayer] ?: @(-1);
       NSNumber *wid = w[(id)kCGWindowNumber] ?: @(0);
+      NSNumber *ownerPid = w[(id)kCGWindowOwnerPID] ?: @(0);
+      NSString *bundleId = bundleByPid[ownerPid] ?: @"";
       NSDictionary *b = w[(id)kCGWindowBounds];
-      if (!first) [json appendString:@","];
-      first = NO;
-      [json appendFormat:@"{\"id\":%@,\"owner\":\"%@\",\"name\":\"%@\",\"layer\":%@,\"x\":%@,\"y\":%@,\"w\":%@,\"h\":%@}",
-        wid, jsonEscape(owner), jsonEscape(name), layer,
-        b[@"X"] ?: @0, b[@"Y"] ?: @0, b[@"Width"] ?: @0, b[@"Height"] ?: @0];
+      [list addObject:@{
+        @"id": wid,
+        @"owner": owner,
+        @"name": name,
+        @"layer": layer,
+        @"pid": ownerPid,
+        @"bundleId": bundleId,
+        @"frontmost": @(ownerPid.intValue == frontPid),
+        @"x": b[@"X"] ?: @0,
+        @"y": b[@"Y"] ?: @0,
+        @"w": b[@"Width"] ?: @0,
+        @"h": b[@"Height"] ?: @0,
+      }];
     }
-    [json appendString:@"]"];
+    NSData *data = [NSJSONSerialization dataWithJSONObject:list options:0 error:nil];
+    NSString *json = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : @"[]";
     napi_value result;
     napi_create_string_utf8(env, [json UTF8String], NAPI_AUTO_LENGTH, &result);
     return result;
@@ -772,6 +873,10 @@ NAPI_MODULE_INIT() {
   napi_set_named_property(env, exports, "click", fn);
   napi_create_function(env, "writeClipboard", NAPI_AUTO_LENGTH, WriteClipboard, nullptr, &fn);
   napi_set_named_property(env, exports, "writeClipboard", fn);
+  napi_create_function(env, "readClipboard", NAPI_AUTO_LENGTH, ReadClipboard, nullptr, &fn);
+  napi_set_named_property(env, exports, "readClipboard", fn);
+  napi_create_function(env, "frontmostApp", NAPI_AUTO_LENGTH, FrontmostApp, nullptr, &fn);
+  napi_set_named_property(env, exports, "frontmostApp", fn);
   napi_create_function(env, "key", NAPI_AUTO_LENGTH, Key, nullptr, &fn);
   napi_set_named_property(env, exports, "key", fn);
   napi_create_function(env, "typeUnicode", NAPI_AUTO_LENGTH, TypeUnicode, nullptr, &fn);
@@ -780,6 +885,8 @@ NAPI_MODULE_INIT() {
   napi_set_named_property(env, exports, "screenshot", fn);
   napi_create_function(env, "requestScreenAccess", NAPI_AUTO_LENGTH, RequestScreenAccess, nullptr, &fn);
   napi_set_named_property(env, exports, "requestScreenAccess", fn);
+  napi_create_function(env, "preflightScreenAccess", NAPI_AUTO_LENGTH, PreflightScreenAccess, nullptr, &fn);
+  napi_set_named_property(env, exports, "preflightScreenAccess", fn);
   napi_create_function(env, "ocrWindow", NAPI_AUTO_LENGTH, OcrWindow, nullptr, &fn);
   napi_set_named_property(env, exports, "ocrWindow", fn);
   napi_create_function(env, "clickPid", NAPI_AUTO_LENGTH, ClickPid, nullptr, &fn);

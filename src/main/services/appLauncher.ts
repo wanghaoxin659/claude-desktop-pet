@@ -15,11 +15,15 @@ import {
   typeUnicodePid as screenTypeUnicodePid,
   keyPid as screenKeyPid,
   writeClipboard as screenWriteClipboard,
+  readClipboard as screenReadClipboard,
   pressKey as screenPressKey,
+  winList as screenWinList,
+  frontmostApp as screenFrontmostApp,
   typeUnicode as screenTypeUnicodeNative,
   screenshot as captureScreen,
   KEY as SCREEN_KEY,
   OcrItem,
+  WindowInfo,
 } from './nativeScreen';
 
 const { app, shell } = electron;
@@ -388,6 +392,9 @@ export class AppLauncherService {
   async typeText(text: string): Promise<{ success: boolean; error?: string }> {
     try {
       if (process.platform === 'darwin') {
+        // 前台是桌宠自己的话，粘贴会进桌宠自己的输入框，等于什么都没做
+        const guard = this.guardNotSelfTarget('输入文字');
+        if (guard) return guard;
         // 通过剪贴板粘贴，中文和长文本都稳定（keystroke 处理中文会丢字）
         await new Promise<void>((resolve, reject) => {
           const { spawn } = require('child_process');
@@ -423,6 +430,16 @@ export class AppLauncherService {
   async pressKey(key: string, modifiers: string[] = []): Promise<{ success: boolean; error?: string }> {
     try {
       if (process.platform === 'darwin') {
+        // 前台是桌宠自己的话，Cmd+W / Cmd+Q 会把桌宠关掉，先拦住
+        const guard = this.guardNotSelfTarget('按键');
+        if (guard) return guard;
+        // 非 ASCII 的「按键」其实是正文；AppleScript keystroke 打中文必然乱码
+        if (/[^\x00-\x7F]/.test(key)) {
+          return {
+            success: false,
+            error: `「${key}」不是按键。要输入这段文字请用 ui_type 或 screen_type。`,
+          };
+        }
         const modMap: Record<string, string> = {
           ctrl: 'control down',
           control: 'control down',
@@ -700,7 +717,16 @@ export class AppLauncherService {
     if (!template) {
       return { success: false, site: key, error: `还不支持在「${site}」里搜索，可用：${Object.keys(AppLauncherService.SEARCH_SITES).join('、')}` };
     }
-    const url = template.replace('{q}', encodeURIComponent(query));
+    // 防止双重编码：如果 query 看起来已经是 URL 编码过的（含 %XX），先解码再编码
+    let cleanQuery = query;
+    if (/%[0-9A-Fa-f]{2}/.test(query)) {
+      try {
+        cleanQuery = decodeURIComponent(query);
+      } catch {
+        // 解码失败则用原值
+      }
+    }
+    const url = template.replace('{q}', encodeURIComponent(cleanQuery));
     try {
       await shell.openExternal(url);
       return { success: true, site: key, url };
@@ -1355,6 +1381,61 @@ export class AppLauncherService {
 
   // ============ 屏幕能力：OCR + 像人一样点按/输入 ============
 
+  /** 读取剪贴板里的文字（用来确认「送出去的到底是不是原话」） */
+  async readClipboard(): Promise<{ success: boolean; text?: string; error?: string }> {
+    try {
+      return { success: true, text: screenReadClipboard() };
+    } catch (error) {
+      return { success: false, error: this.describeScreenError(error) };
+    }
+  }
+
+  /**
+   * 列出当前打开的窗口，以及哪个应用在前台。
+   * 只保留普通窗口层（0=标准窗口、3=浮动面板），滤掉菜单栏、控制中心之类的系统 UI。
+   */
+  async listWindows(): Promise<{
+    success: boolean;
+    windows?: Array<{
+      owner: string;
+      title: string;
+      pid: number;
+      bundleId: string;
+      frontmost: boolean;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }>;
+    frontmost?: { name: string; pid: number; bundleId: string };
+    error?: string;
+  }> {
+    try {
+      const front = screenFrontmostApp();
+      const all = screenWinList() as WindowInfo[];
+      const windows = all
+        .filter((w) => w.layer === 0 || w.layer === 3)
+        .map((w) => ({
+          owner: w.owner,
+          title: w.name || '',
+          pid: w.pid,
+          bundleId: w.bundleId,
+          frontmost: w.frontmost,
+          x: w.x,
+          y: w.y,
+          width: w.w,
+          height: w.h,
+        }));
+      return {
+        success: true,
+        windows,
+        frontmost: { name: front.name, pid: front.pid, bundleId: front.bundleId },
+      };
+    } catch (error) {
+      return { success: false, error: this.describeScreenError(error) };
+    }
+  }
+
   /** 在屏幕上找文字（OCR），返回文字及其坐标 */
   async screenFindText(query = ''): Promise<{ success: boolean; items?: OcrItem[]; error?: string }> {
     try {
@@ -1435,12 +1516,43 @@ export class AppLauncherService {
     if (code === undefined) {
       return { success: false, error: `还不支持的按键：${key}` };
     }
+    // 同理：桌宠自己是前台时，别把 Cmd+W / Cmd+Q 打给自己
+    const guard = this.guardNotSelfTarget('按键');
+    if (guard) return guard;
     try {
       screenPressKey(code, modifiers);
       return { success: true };
     } catch (error) {
       return { success: false, error: this.describeScreenError(error) };
     }
+  }
+
+  /**
+   * 当前前台是不是桌宠自己。
+   *
+   * 桌宠是全屏透明置顶层，它经常是前台应用。而按键是通过 System Events
+   * 发给「前台应用」的 —— 一旦桌宠自己在前台，Cmd+W / Cmd+Q 就会打到
+   * 桌宠自己身上，表现为「让她做事时她突然消失了」。
+   */
+  private isPetFrontmost(): boolean {
+    try {
+      const front = screenFrontmostApp();
+      if (front.bundleId === 'com.claude.desktop.pet') return true;
+      return /Claude Desktop Pet/i.test(front.name || '');
+    } catch {
+      return false;
+    }
+  }
+
+  /** 按键/输入发给别的应用之前，先确认前台不是桌宠自己 */
+  private guardNotSelfTarget(action: string): { success: boolean; error?: string } | null {
+    if (!this.isPetFrontmost()) return null;
+    return {
+      success: false,
+      error:
+        `现在前台是桌宠自己，${action}会打到自己身上（可能让桌宠直接消失）。` +
+        '请先让目标应用切到前台（比如 launch_app 或 ui_focus），再操作。',
+    };
   }
 
   private describeScreenError(error: unknown): string {

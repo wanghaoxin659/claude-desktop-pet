@@ -27,8 +27,47 @@
   top: 0;
   left: 0;
   z-index: 10000;
+  /* 容器本身接收事件（拖拽、点击），是否穿透由窗口级 ignoreMouseEvents 控制 */
+  pointer-events: auto;
+  /* 只在自动走动时做平滑过渡；拖拽时必须完全跟手 */
+  transition: opacity 0.2s ease;
+  will-change: transform;
+}
+
+/* 拖拽中：禁用所有位置过渡，保证鼠标与桌宠零延迟同步 */
+.pet-container.dragging {
+  transition: none !important;
+}
+
+/* 面板层：聊天/设置的承载层。
+   必须避免 transform / will-change / filter / contain 等属性，
+   否则会成为 position:fixed 子元素的包含块，导致设置面板跟着桌宠跑。 */
+.panel-layer {
+  position: fixed;
+  inset: 0;
   pointer-events: none;
-  transition: left 0.1s linear, top 0.1s linear, opacity 0.2s ease;
+  /* 高于 .pet-container (z-index:10000)，保证设置面板盖在桌宠之上 */
+  z-index: 20000;
+}
+
+/* 面板层内的可交互元素恢复点击 */
+.panel-layer > * {
+  pointer-events: auto;
+}
+
+/* 通知层：跟随桌宠，居中在其上方 */
+.notification-layer {
+  position: fixed;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 20000;
+}
+
+.notification-layer > * {
+  pointer-events: auto;
 }
 
 .pet-container:focus-within {
@@ -1367,4 +1406,52 @@
 .pet-container.dragging .ahoge,
 .pet-container.dragging .mouth-path {
   animation: none !important;
+}
+
+/* ========== Pet Animation (本地裁剪精灵图) ========== */
+.pet-animation {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: grab;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.pet-animation:active {
+  cursor: grabbing;
+}
+
+.pet-animation canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.pet-animation-loading,
+.pet-animation-error {
+  padding: 8px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.pet-animation-error {
+  color: var(--claude-red);
+}
+
+.mood-dot {
+  position: absolute;
+  bottom: 8%;
+  right: 18%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
 }

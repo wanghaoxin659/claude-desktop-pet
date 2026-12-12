@@ -2,13 +2,27 @@
  * macOS 桌面自动化服务 - 基于 AppleScript + Accessibility API
  * 支持：任意应用的 UI 操作、跨应用工作流
  */
-import { execFile, execFileSync } from 'child_process';
+import { execFile, execFileSync, spawn } from 'child_process';
 import { promisify } from 'util';
 import * as path from 'path';
 import { runOsaNative } from './nativeOsa';
 import { writeClipboard as nativeWriteClipboard, pressKey as nativePressKey, KEY as NATIVE_KEY } from './nativeScreen';
 
 const execFileAsync = promisify(execFile);
+
+/**
+ * 用 pbcopy 把文本写进剪贴板（原生模块不可用时的回退；UTF-8 正确）
+ */
+async function writeClipboardViaPbcopy(text: string): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn('pbcopy', { stdio: ['pipe', 'ignore', 'ignore'] });
+    child.on('error', reject);
+    child.on('close', (code: number) =>
+      code === 0 ? resolve() : reject(new Error(`pbcopy exit code ${code}`))
+    );
+    child.stdin?.end(text, 'utf8');
+  });
+}
 
 let cachedOsaPath: string | null = null;
 
@@ -375,14 +389,25 @@ export class AutomationService {
    */
   async typeText(appName: string, text: string): Promise<boolean> {
     // System Events 的 keystroke 遇到中文/非 ASCII 会按当前键盘布局转换成乱码
-    // （屏幕上出现 ä½ / Â· 这类字符）。统一改成「写剪贴板 + Cmd+V」。
+    // （实测「你好世界 abc 稻香」→「啊啊啊啊啊不错a a」）。统一改成「写剪贴板 + Cmd+V」。
     if (process.platform === 'darwin') {
       try {
         nativeWriteClipboard(text);
         nativePressKey(NATIVE_KEY.v, ['cmd']);
         return true;
-      } catch {
-        // 原生模块不可用时退回 AppleScript
+      } catch (nativeError) {
+        // 原生模块不可用：退回 pbcopy + Cmd+V（仍然不用 keystroke 打正文）
+        try {
+          await writeClipboardViaPbcopy(text);
+          await this.runAppleScript(
+            'tell application "System Events" to keystroke "v" using command down'
+          );
+          return true;
+        } catch (fallbackError) {
+          throw new Error(
+            `输入文字失败：${String(nativeError)}；回退方案也失败：${String(fallbackError)}`
+          );
+        }
       }
     }
     const escaped = text
@@ -403,6 +428,10 @@ export class AutomationService {
    * 按键组合
    */
   async keyCombo(appName: string, key: string, modifiers: string[] = []): Promise<boolean> {
+    // 非 ASCII 的「按键」其实是正文，AppleScript keystroke 打中文必然乱码
+    if (/[^\x00-\x7F]/.test(key)) {
+      throw new Error(`「${key}」不是按键。要输入这段文字请用 automate_type 或 screen_type。`);
+    }
     const modMap: Record<string, string> = {
       'command': 'command down',
       'cmd': 'command down',

@@ -22,6 +22,16 @@ const Menu = electron.Menu;
 const nativeImage = electron.nativeImage;
 const globalShortcut = electron.globalShortcut;
 
+// 诊断/分享测试用：显式指定独立的数据目录，避免污染真实用户数据
+if (process.env.CLAUDE_PET_USER_DATA) {
+  try {
+    fsSync.mkdirSync(process.env.CLAUDE_PET_USER_DATA, { recursive: true });
+    app.setPath('userData', process.env.CLAUDE_PET_USER_DATA);
+  } catch {
+    // 忽略：正常启动不受影响
+  }
+}
+
 // 在 CommonJS 中 __dirname 会在运行时可用
 declare const __dirname: string;
 const isDev = process.env.NODE_ENV === 'development';
@@ -41,6 +51,13 @@ let isQuitting = false;
 function quitApp(): void {
   if (isQuitting) return;
   isQuitting = true;
+  try {
+    // 标记「用户主动关的」，看门狗就不要再把它拉起来
+    const marker = path.join(app.getPath('userData'), '.intentional-quit');
+    fsSync.writeFileSync(marker, new Date().toISOString());
+  } catch {
+    // ignore
+  }
   try {
     clearTimers();
   } catch {
@@ -98,9 +115,118 @@ let randomActionTimer: NodeJS.Timeout | null = null;
 let sleepTimer: NodeJS.Timeout | null = null;
 let followMouseTimer: NodeJS.Timeout | null = null;
 
+// ===== 鼠标穿透：主进程独立判定 =====
+// 桌宠是一块全屏透明覆盖层，一旦它「抓着鼠标」不放，整个桌面都点不动。
+// 之前由渲染层决定是否穿透，渲染层一旦状态不同步（effect 重跑、条件跳过、
+// 拖拽标志卡死），桌面就永久失去响应。现在改成：渲染层只上报可交互区域，
+// 主进程用真实光标位置每 300ms 独立判定，并且渲染层心跳断了就强制放行。
+interface InteractiveRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+let mouseRegions: InteractiveRegion[] = [];
+let mouseHeartbeatAt = 0;
+let mouseIgnoreState = true; // true = 穿透（不接收鼠标）
+let mouseGuardTimer: NodeJS.Timeout | null = null;
+
+function setMouseIgnore(ignore: boolean, why: string): void {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  if (mouseIgnoreState === ignore) return;
+  mouseIgnoreState = ignore;
+  try {
+    petWindow.setIgnoreMouseEvents(ignore, { forward: true });
+  } catch (error) {
+    logError('set-ignore-mouse', error);
+    return;
+  }
+  try {
+    fsSync.appendFileSync(
+      path.join(app.getPath('logs'), 'main.log'),
+      `[mouse] ignore=${ignore} why=${why} cursor=${JSON.stringify(screen.getCursorScreenPoint())} regions=${JSON.stringify(mouseRegions)}\n`
+    );
+  } catch {
+    // 日志失败不影响功能
+  }
+}
+
+function startMouseGuard(): void {
+  if (mouseGuardTimer) clearInterval(mouseGuardTimer);
+  mouseGuardTimer = setInterval(() => {
+    if (!petWindow || petWindow.isDestroyed() || petWindow.isMinimized()) return;
+    // 渲染层心跳断了（渲染进程崩了/卡死了）→ 强制放行，
+    // 绝不允许出现「整个桌面点不动」的状态
+    if (Date.now() - mouseHeartbeatAt > 3000) {
+      setMouseIgnore(true, 'heartbeat-timeout');
+      return;
+    }
+    const cursor = screen.getCursorScreenPoint();
+    const b = petWindow.getBounds();
+    const inside = mouseRegions.some((r) => {
+      const rx = b.x + r.x;
+      const ry = b.y + r.y;
+      return (
+        cursor.x >= rx - 12 &&
+        cursor.x <= rx + r.width + 12 &&
+        cursor.y >= ry - 12 &&
+        cursor.y <= ry + r.height + 12
+      );
+    });
+    setMouseIgnore(!inside, inside ? 'cursor-in' : 'cursor-out');
+  }, 300);
+}
+
+function stopMouseGuard(): void {
+  if (mouseGuardTimer) {
+    clearInterval(mouseGuardTimer);
+    mouseGuardTimer = null;
+  }
+}
+
+// ===== 诊断：主线程卡顿检测 =====
+// 定时器被推迟就说明主线程被阻塞了（比如同步执行 AppleScript 卡住）。
+// 这是「桌面卡住」最常见的成因，必须能观测到。
+let mainThreadWatchdog: NodeJS.Timeout | null = null;
+let mainThreadLastTick = Date.now();
+
+function startMainThreadWatchdog(): void {
+  if (mainThreadWatchdog) clearInterval(mainThreadWatchdog);
+  mainThreadLastTick = Date.now();
+  mainThreadWatchdog = setInterval(() => {
+    const now = Date.now();
+    const lag = now - mainThreadLastTick - 1000;
+    mainThreadLastTick = now;
+    if (lag > 500) {
+      logError('main-thread-blocked', `lag=${lag}ms`);
+    }
+  }, 1000);
+}
+
+// ===== 诊断：定期记录鼠标穿透状态 =====
+let mouseStateTimer: NodeJS.Timeout | null = null;
+
+function startMouseStateLogger(): void {
+  if (mouseStateTimer) clearInterval(mouseStateTimer);
+  mouseStateTimer = setInterval(() => {
+    if (!petWindow || petWindow.isDestroyed()) return;
+    try {
+      fsSync.appendFileSync(
+        path.join(app.getPath('logs'), 'main.log'),
+        `[mouse-state] ignore=${mouseIgnoreState} cursor=${JSON.stringify(screen.getCursorScreenPoint())} hb=${Date.now() - mouseHeartbeatAt}ms regions=${JSON.stringify(mouseRegions)}\n`
+      );
+    } catch {
+      // ignore
+    }
+  }, 10000);
+}
+
 async function createPetWindow(): Promise<void> {
-  const workArea = screen.getPrimaryDisplay().workArea;
-  const { width, height } = workArea;
+  // 用整个显示器范围（而不是 workArea），这样宠物才能在全屏任意位置移动，
+  // 包括菜单栏/Dock 所在的边缘。坐标一律是窗口内相对坐标。
+  const bounds = screen.getPrimaryDisplay().bounds;
+  const { width, height } = bounds;
   const config = await memoryService.getConfig();
   const size = config.appearance.size === 'small' ? 150 : config.appearance.size === 'large' ? 280 : 200;
 
@@ -108,8 +234,8 @@ async function createPetWindow(): Promise<void> {
   petWindow = new BrowserWindowConstructor({
     width,
     height,
-    x: workArea.x,
-    y: workArea.y,
+    x: bounds.x,
+    y: bounds.y,
     frame: false,
     transparent: true,
     hasShadow: false,
@@ -131,6 +257,11 @@ async function createPetWindow(): Promise<void> {
   petWindow.setAlwaysOnTop(true, 'screen-saver');
   // 默认整层点击穿透，只有鼠标移到宠物上时才接收事件
   petWindow.setIgnoreMouseEvents(true, { forward: true });
+  mouseIgnoreState = true;
+  // 由主进程独立判定穿透状态，渲染层只负责上报可交互区域
+  startMouseGuard();
+  startMouseStateLogger();
+  startMainThreadWatchdog();
 
   // 加载渲染进程
   if (isDev) {
@@ -150,6 +281,9 @@ async function createPetWindow(): Promise<void> {
 
   petWindow.on('closed', () => {
     petWindow = null;
+    stopMouseGuard();
+    mouseRegions = [];
+    mouseHeartbeatAt = 0;
   });
 
   // 发送初始状态
@@ -238,7 +372,82 @@ function buildTrayIcon(): Electron.NativeImage {
 }
 
 /** 托盘和右键共用的菜单 */
+type PetActionEntry = { key: string; name: string; category: string };
+
+let petActionCatalog: PetActionEntry[] = [];
+
+// 动作分类展示顺序（和动作包的习惯顺序一致，其余分类排在后面）
+const ACTION_CATEGORY_ORDER = [
+  '待机',
+  '点击回应',
+  '拖拽',
+  '移动',
+  '小动作',
+  '玩耍',
+  '吃喝',
+  '时节',
+  '工作状态',
+  '才艺表演',
+  '日常起居',
+  '碎碎念',
+  '手工节日',
+  '娱乐休闲',
+  '余额',
+  '魔法特效',
+  '模仿动物',
+  '换装造型',
+  '礼仪致意',
+  '情绪反应',
+];
+
+/** 播放指定动作（右键菜单 / 动作指令共用） */
+function playPetAction(actionKey: string, duration = 10000): void {
+  petState.animation = actionKey as PetAnimationState;
+  if (petWindow && !petWindow.isDestroyed()) {
+    petWindow.webContents.send('pet:on-set-animation', { animation: actionKey, duration });
+  }
+  sendStateUpdate();
+}
+
+/** 把所有动作按分类组装成二级菜单 */
+function buildActionSubmenuTemplate(): Array<Record<string, unknown>> {
+  const byCategory = new Map<string, PetActionEntry[]>();
+  for (const action of petActionCatalog) {
+    const list = byCategory.get(action.category) || [];
+    list.push(action);
+    byCategory.set(action.category, list);
+  }
+
+  const categories = [...byCategory.keys()].sort((a, b) => {
+    const ia = ACTION_CATEGORY_ORDER.indexOf(a);
+    const ib = ACTION_CATEGORY_ORDER.indexOf(b);
+    if (ia !== -1 || ib !== -1) {
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    }
+    return a.localeCompare(b, 'zh-CN');
+  });
+
+  return categories.map((category) => ({
+    label: `${category} (${byCategory.get(category)!.length})`,
+    submenu: byCategory.get(category)!.map((action) => ({
+      label: action.name,
+      click: () => playPetAction(action.key),
+    })),
+  }));
+}
+
 function buildAppMenuTemplate(): Array<Record<string, unknown>> {
+  const actionMenu: Array<Record<string, unknown>> = petActionCatalog.length
+    ? [
+        {
+          label: `动作 (${petActionCatalog.length})`,
+          submenu: buildActionSubmenuTemplate(),
+        },
+      ]
+    : [];
+
   return [
     {
       label: '和 Claude 聊天',
@@ -249,6 +458,7 @@ function buildAppMenuTemplate(): Array<Record<string, unknown>> {
     },
     { label: '显示/隐藏桌宠', click: togglePetVisibility },
     { label: '设置', click: openSettingsUI },
+    ...actionMenu,
     { type: 'separator' },
     { label: '重新加载', click: () => petWindow?.webContents.reload() },
     { type: 'separator' },
@@ -275,9 +485,15 @@ function togglePetVisibility(): void {
   }
 }
 
-function sendStateUpdate(): void {
+function sendStateUpdate(opts?: { omitPosition?: boolean }): void {
   if (petWindow) {
-    petWindow.webContents.send('pet:state-update', petState);
+    if (opts?.omitPosition) {
+      // 拖拽期间位置由渲染层主导，不覆盖
+      const { position: _p, ...rest } = petState;
+      petWindow.webContents.send('pet:state-update', rest);
+    } else {
+      petWindow.webContents.send('pet:state-update', petState);
+    }
   }
 }
 
@@ -298,11 +514,34 @@ function sendNotification(notification: NotificationData): void {
 function setupIPC(): void {
   // 状态更新
   ipcMain.on('pet:move', (_, position: PetPosition) => {
-    petState.position = position;
+    // 渲染层已做精确边界限制，这里只做宽松兜底（防止异常值）
+    const b = petWindow && !petWindow.isDestroyed() ? petWindow.getBounds() : null;
+    if (b) {
+      const maxX = Math.max(0, b.width);
+      const maxY = Math.max(0, b.height);
+      petState.position = {
+        x: Math.max(-petState.size.width, Math.min(maxX, position.x)),
+        y: Math.max(-petState.size.height, Math.min(maxY, position.y)),
+      };
+    } else {
+      petState.position = position;
+    }
   });
 
-  ipcMain.on('pet:set-ignore-mouse', (_, ignore: boolean) => {
-    petWindow?.setIgnoreMouseEvents(ignore, { forward: true });
+  ipcMain.on('pet:set-ignore-mouse', (_, payload: boolean | { ignore: boolean; regions?: InteractiveRegion[] }) => {
+    // 兼容旧的布尔形式
+    const ignore = typeof payload === 'boolean' ? payload : payload?.ignore ?? true;
+    if (typeof payload === 'object' && Array.isArray(payload?.regions)) {
+      mouseRegions = payload.regions;
+    }
+    mouseHeartbeatAt = Date.now();
+    setMouseIgnore(ignore, 'renderer-request');
+  });
+
+  // 渲染层上报可交互区域（桌宠本体 + 聊天/设置面板 + 通知）
+  ipcMain.on('pet:sync-mouse-regions', (_, regions: InteractiveRegion[]) => {
+    mouseRegions = Array.isArray(regions) ? regions : [];
+    mouseHeartbeatAt = Date.now();
   });
 
   ipcMain.on('pet:resize', (_, size: PetSize) => {
@@ -317,15 +556,24 @@ function setupIPC(): void {
     sendStateUpdate();
   });
 
-  ipcMain.on('pet:set-animation', (_, animation: PetAnimationState) => {
+  ipcMain.on('pet:set-animation', (_, payload: PetAnimationState | { animation: PetAnimationState; duration?: number }) => {
+    const animation = typeof payload === 'string' ? payload : payload.animation;
+    const duration = typeof payload === 'object' ? payload.duration : undefined;
     petState.animation = animation;
+    if (duration && duration > 0) {
+      // 发送给渲染层，让它在指定时间后自动回到 idle
+      if (petWindow && !petWindow.isDestroyed()) {
+        petWindow.webContents.send('pet:on-set-animation', { animation, duration });
+      }
+    }
     sendStateUpdate();
   });
 
   ipcMain.on('pet:drag-start', () => {
     petState.isDragging = true;
     petState.animation = 'drag';
-    sendStateUpdate();
+    // 拖拽期间位置由渲染层主导，广播时不要带 position，避免把位置重置回去
+    sendStateUpdate({ omitPosition: true });
     clearTimers();
   });
 
@@ -508,6 +756,28 @@ function setupIPC(): void {
   ipcMain.on('pet:show-context-menu', () => {
     const menu = Menu.buildFromTemplate(buildAppMenuTemplate());
     menu.popup({ window: petWindow || undefined });
+  });
+
+  // 渲染层加载完动作清单后注册给主进程（用于右键菜单 + 托盘菜单）
+  ipcMain.on('pet:register-actions', (_, actions: PetActionEntry[]) => {
+    if (!Array.isArray(actions) || !actions.length) return;
+    petActionCatalog = actions.filter(
+      (a) => a && typeof a.key === 'string' && typeof a.name === 'string'
+    );
+    aiService.setAvailableActions(petActionCatalog);
+    logError(
+      'actions',
+      `registered ${petActionCatalog.length} actions in ${new Set(petActionCatalog.map((a) => a.category)).size} categories`
+    );
+    if (tray) {
+      tray.setContextMenu(Menu.buildFromTemplate(buildAppMenuTemplate()));
+    }
+  });
+
+  // 右键菜单/动作指令：播放任意动作
+  ipcMain.on('pet:play-action', (_, payload: { action: string; duration?: number }) => {
+    if (!payload || typeof payload.action !== 'string') return;
+    playPetAction(payload.action, payload.duration || 10000);
   });
 
   // 窗口控制
@@ -745,10 +1015,18 @@ function startFollowMouseTimer(): void {
   followMouseTimer = setInterval(() => {
     if (!petState.isDragging && petWindow && !petWindow.isDestroyed()) {
       const mousePos = screen.getCursorScreenPoint();
-      // Center the pet on the mouse cursor (within the full-screen window)
-      const newX = mousePos.x - petState.size.width / 2;
-      const newY = mousePos.y - petState.size.height / 2;
-      petState.position = { x: newX, y: newY };
+      // 转换为窗口内相对坐标（窗口覆盖整个显示器，原点 = bounds.x/y）
+      const bounds = petWindow.getBounds();
+      // 角色实际占位约为容器的 0.9 倍（contain 缩放后居中），用其居中跟随鼠标
+      const halfW = petState.size.width / 2;
+      const halfH = petState.size.height / 2;
+      const newX = mousePos.x - bounds.x - halfW;
+      const newY = mousePos.y - bounds.y - halfH;
+      // 限制在窗口内
+      petState.position = {
+        x: Math.max(0, Math.min(bounds.width - petState.size.width, newX)),
+        y: Math.max(0, Math.min(bounds.height - petState.size.height, newY)),
+      };
       sendStateUpdate(); // Notify renderer to update pet position
     }
   }, 50); // Update at 20fps for smooth following
@@ -968,8 +1246,21 @@ app.whenReady().then(async () => {
   // 诊断：--wins 列出屏幕上的窗口，并试着单独截一个窗口
   if (process.argv.includes('--wins')) {
     try {
-      const { winList, captureWindowLegacy } = require('./services/nativeScreen');
+      const { winList, captureWindowLegacy, readClipboard, frontmostApp, preflightScreenAccess } =
+        require('./services/nativeScreen');
       const list = winList();
+      fsSync.appendFileSync(
+        path.join(app.getPath('logs'), 'main.log'),
+        `[wins] screenAccess=${JSON.stringify(preflightScreenAccess())}\n`
+      );
+      fsSync.appendFileSync(
+        path.join(app.getPath('logs'), 'main.log'),
+        `[wins] frontmost=${JSON.stringify(frontmostApp())}\n`
+      );
+      fsSync.appendFileSync(
+        path.join(app.getPath('logs'), 'main.log'),
+        `[wins] clipboard=${JSON.stringify(readClipboard().slice(0, 200))}\n`
+      );
       fsSync.appendFileSync(
         path.join(app.getPath('logs'), 'main.log'),
         `[wins] ${JSON.stringify(list)}\n`
@@ -1012,6 +1303,371 @@ app.whenReady().then(async () => {
       );
     } catch (error) {
       logError('shot-window', error);
+    }
+    app.exit(0);
+    return;
+  }
+
+  // 诊断：--shot-action=key:/tmp/x.png 播放指定动作后截图（验证身体比例一致）
+  const shotActionArg = process.argv.find((a) => a.startsWith('--shot-action='));
+  if (shotActionArg) {
+    const spec = shotActionArg.slice('--shot-action='.length);
+    const sep = spec.indexOf(':');
+    const actionKey = sep >= 0 ? spec.slice(0, sep) : spec;
+    const outPath = sep >= 0 ? spec.slice(sep + 1) : `/tmp/pet-action-${actionKey}.png`;
+    try {
+      await createPetWindow();
+      setupIPC();
+      await new Promise((r) => setTimeout(r, 2500));
+      if (petWindow && !petWindow.isDestroyed()) {
+        playPetAction(actionKey, 60000);
+        await new Promise((r) => setTimeout(r, 1200));
+        const img = await petWindow.webContents.capturePage();
+        fsSync.writeFileSync(outPath, img.toPNG());
+        fsSync.appendFileSync(
+          path.join(app.getPath('logs'), 'main.log'),
+          `[shot-action] ${actionKey} saved ${outPath}\n`
+        );
+      }
+    } catch (error) {
+      logError('shot-action', error);
+    }
+    app.exit(0);
+    return;
+  }
+
+  // 诊断：--shot-pet=/tmp/x.png 截取桌宠窗口自己的画面（capturePage，不需要录屏权限）
+  const shotPetArg = process.argv.find((a) => a.startsWith('--shot-pet='));
+  if (shotPetArg) {
+    const outPath = shotPetArg.slice('--shot-pet='.length) || '/tmp/pet-render.png';
+    try {
+      await createPetWindow();
+      await new Promise((r) => setTimeout(r, 2500));
+      if (petWindow && !petWindow.isDestroyed()) {
+        const img = await petWindow.webContents.capturePage();
+        fsSync.writeFileSync(outPath, img.toPNG());
+        fsSync.appendFileSync(
+          path.join(app.getPath('logs'), 'main.log'),
+          `[shot-pet] saved ${outPath}\n`
+        );
+      }
+    } catch (error) {
+      logError('shot-pet', error);
+    }
+    app.exit(0);
+    return;
+  }
+
+  // 诊断：--shot-pet-frames=/tmp/x.png 连续抓多帧（验证动画在逐帧播放）
+  const shotFramesArg = process.argv.find((a) => a.startsWith('--shot-pet-frames='));
+  if (shotFramesArg) {
+    const outPath = shotFramesArg.slice('--shot-pet-frames='.length) || '/tmp/pet-frames.png';
+    try {
+      await createPetWindow();
+      await new Promise((r) => setTimeout(r, 2500));
+      if (petWindow && !petWindow.isDestroyed()) {
+        // 只截桌宠所在区域
+        const rect = { x: 60, y: 90, width: 260, height: 260 };
+        const shots: Electron.NativeImage[] = [];
+        for (let i = 0; i < 6; i++) {
+          shots.push(await petWindow.webContents.capturePage(rect));
+          await new Promise((r) => setTimeout(r, 180));
+        }
+        const size0 = shots[0].getSize();
+        const w = size0.width;
+        const h = size0.height;
+        // 分别保存多张，便于逐帧对比
+        shots.forEach((img, i) => {
+          fsSync.writeFileSync(outPath.replace(/\.png$/, `-${i}.png`), img.toPNG());
+        });
+        fsSync.appendFileSync(
+          path.join(app.getPath('logs'), 'main.log'),
+          `[shot-pet-frames] saved ${outPath.replace(/\.png$/, '-*.png')} size=${w}x${h}\n`
+        );
+      }
+    } catch (error) {
+      logError('shot-pet-frames', error);
+    }
+    app.exit(0);
+    return;
+  }
+
+  // 诊断：--test-panel 验证设置面板始终在屏幕正中间（不受桌宠位置影响）
+  // 诊断：--test-interact 验证点击反应 + 空闲自动换动作
+  const testInteractArg = process.argv.find((a) => a === '--test-interact');
+  if (testInteractArg) {
+    try {
+      await createPetWindow();
+      setupIPC();
+      for (let i = 0; i < 60 && petActionCatalog.length === 0; i++) {
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      const script = `
+        (async () => {
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+          const label = () => document.querySelector('.pet-animation')?.getAttribute('aria-label') || '';
+          const out = { before: label(), afterClick: '', afterIdle: '' };
+          const el = document.querySelector('.pet-animation');
+          if (!el) return { ...out, error: 'no pet' };
+          const r = el.getBoundingClientRect();
+          const base = { bubbles: true, cancelable: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, view: window };
+          el.dispatchEvent(new MouseEvent('mousedown', { ...base, buttons: 1 }));
+          await sleep(60);
+          window.dispatchEvent(new MouseEvent('mouseup', { ...base, buttons: 0 }));
+          el.dispatchEvent(new MouseEvent('click', { ...base, buttons: 0 }));
+          await sleep(500);
+          out.afterClick = label();
+          // 等点击动作结束 + 空闲计时器触发
+          await sleep(12000);
+          out.afterIdle = label();
+          return out;
+        })()
+      `;
+      const result = await petWindow!.webContents.executeJavaScript(script);
+      logError('test-interact', JSON.stringify(result, null, 2));
+    } catch (error) {
+      logError('test-interact', error);
+    }
+    app.exit(0);
+    return;
+  }
+
+  // 诊断：--test-menu 验证动作菜单注册 + 中文动作能否播放
+  const testMenuArg = process.argv.find((a) => a === '--test-menu');
+  if (testMenuArg) {
+    try {
+      await createPetWindow();
+      setupIPC();
+      // 等渲染层加载完 manifest 并注册动作
+      for (let i = 0; i < 60 && petActionCatalog.length === 0; i++) {
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      const template = buildAppMenuTemplate() as Array<Record<string, any>>;
+      const actionMenu = template.find((t) => String(t.label || '').startsWith('动作'));
+      const categories = (actionMenu?.submenu as Array<Record<string, any>>) || [];
+      const summary = {
+        registered: petActionCatalog.length,
+        topLevel: template.map((t) => t.label || t.type),
+        categories: categories.map((c) => ({ label: c.label, count: (c.submenu as any[])?.length })),
+      };
+      // 播放一个中文动作，验证渲染层解析
+      playPetAction('dance', 4000);
+      await new Promise((r) => setTimeout(r, 1200));
+      const state = await petWindow!.webContents.executeJavaScript(
+        `({ label: document.querySelector('.pet-animation')?.getAttribute('aria-label') })`
+      );
+      logError('test-menu', JSON.stringify({ ...summary, state }, null, 2));
+    } catch (error) {
+      logError('test-menu', error);
+    }
+    app.exit(0);
+    return;
+  }
+
+  const testPanelArg = process.argv.find((a) => a === '--test-panel');
+  if (testPanelArg) {
+    try {
+      await createPetWindow();
+      setupIPC();
+      await new Promise((r) => setTimeout(r, 2500));
+      if (petWindow && !petWindow.isDestroyed()) {
+        const script = `
+          (async () => {
+            const out = { viewport: { w: window.innerWidth, h: window.innerHeight }, results: [] };
+            const pet = document.querySelector('.pet-container');
+            for (const [pos, name] of [['0px','left'], ['1270px','right'], ['center','middle']]) {
+              // 把桌宠移到指定位置
+              pet.style.left = pos === 'center' ? '600px' : pos;
+              pet.style.top = '300px';
+              await new Promise(r => requestAnimationFrame(r));
+
+              // 触发设置面板（走真实 IPC 路径）
+              window.petAPI?.openSettings?.();
+              await new Promise(r => setTimeout(r, 1200));
+              const panel = document.querySelector('.settings-panel');
+              if (!panel) { out.results.push({ name, error: 'no panel' }); continue; }
+              const r = panel.getBoundingClientRect();
+              out.results.push({
+                name,
+                petLeft: pet.style.left,
+                panelLeft: Math.round(r.left),
+                panelTop: Math.round(r.top),
+                panelW: Math.round(r.width),
+                panelH: Math.round(r.height),
+                centerX: Math.round(r.left + r.width / 2),
+                centerY: Math.round(r.top + r.height / 2),
+              });
+              document.querySelector('.settings-panel .close-btn')?.click();
+              await new Promise(r => setTimeout(r, 200));
+
+              // 顺便验证聊天面板位置（应贴着桌宠，且在视口内）
+              const chat = document.querySelector('.chat-panel');
+              if (chat) {
+                const cr = chat.getBoundingClientRect();
+                out.results.push({
+                  name: name + '-chat',
+                  petLeft: pet.style.left,
+                  chatLeft: Math.round(cr.left),
+                  chatRight: Math.round(cr.right),
+                  chatTop: Math.round(cr.top),
+                  inViewport: cr.left >= -1 && cr.right <= viewport.w + 1,
+                });
+              }
+            }
+            return out;
+          })()
+        `;
+        const result = await petWindow.webContents.executeJavaScript(script);
+        fsSync.appendFileSync(
+          path.join(app.getPath('logs'), 'main.log'),
+          `[test-panel] ${JSON.stringify(result, null, 2)}\n`
+        );
+      }
+    } catch (error) {
+      logError('test-panel', error);
+    }
+    app.exit(0);
+    return;
+  }
+
+  // 诊断：--test-drag= 模拟拖拽，测量 DOM 位置更新延迟
+  const testDragArg = process.argv.find((a) => a === '--test-drag');
+  if (testDragArg) {
+    try {
+      await createPetWindow();
+      await new Promise((r) => setTimeout(r, 2500));
+      if (petWindow && !petWindow.isDestroyed()) {
+        const script = `
+          (async () => {
+            const el = document.querySelector('.pet-container');
+            if (!el) return { error: 'no pet-container' };
+            const rect = el.getBoundingClientRect();
+            const startX = rect.left + rect.width / 2;
+            const startY = rect.top + rect.height / 2;
+
+            // 模拟按下
+            el.dispatchEvent(new MouseEvent('mousedown', {
+              clientX: startX, clientY: startY, bubbles: true, button: 0, buttons: 1
+            }));
+            await new Promise(r => setTimeout(r, 50));
+
+            const before = el.style.left;
+            const t0 = performance.now();
+            const latencies = [];
+            for (let i = 0; i < 30; i++) {
+              const targetX = startX + (i + 1) * 8;
+              const evTime = performance.now();
+              window.dispatchEvent(new MouseEvent('mousemove', {
+                clientX: targetX, clientY: startY, bubbles: true, buttons: 1
+              }));
+              // DOM 位置应立即被写入（无 transition 追赶）
+              const applied = parseFloat(el.style.left);
+              latencies.push(Math.round((performance.now() - evTime) * 100) / 100);
+              await new Promise(r => requestAnimationFrame(r));
+            }
+            const after = el.style.left;
+            window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, buttons: 0 }));
+            await new Promise(r => setTimeout(r, 100));
+
+            // 测试全屏边界：拖到四个极角
+            const corners = [];
+            for (const [dx, dy, name] of [[-9999, -9999, 'top-left'], [9999, -9999, 'top-right'], [-9999, 9999, 'bottom-left'], [9999, 9999, 'bottom-right']]) {
+              el.dispatchEvent(new MouseEvent('mousedown', { clientX: startX, clientY: startY, bubbles: true, button: 0, buttons: 1 }));
+              window.dispatchEvent(new MouseEvent('mousemove', { clientX: startX + dx, clientY: startY + dy, bubbles: true, buttons: 1 }));
+              await new Promise(r => requestAnimationFrame(r));
+              corners.push({ name, left: el.style.left, top: el.style.top });
+              window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, buttons: 0 }));
+              await new Promise(r => setTimeout(r, 30));
+            }
+
+            // 真实场景模拟：抓当前可见的宠物，拖到最左
+            const cur = el.getBoundingClientRect();
+            const curX = cur.left + cur.width / 2;
+            const curY = cur.top + cur.height / 2;
+            const leftEdgeTest = [];
+            el.dispatchEvent(new MouseEvent('mousedown', { clientX: curX, clientY: curY, bubbles: true, button: 0, buttons: 1 }));
+            for (let i = 0; i < 20; i++) {
+              window.dispatchEvent(new MouseEvent('mousemove', { clientX: 0, clientY: curY, bubbles: true, buttons: 1 }));
+              await new Promise(r => requestAnimationFrame(r));
+              leftEdgeTest.push(el.style.left);
+            }
+            await new Promise(r => setTimeout(r, 300));
+            const afterSettle = el.style.left;
+            window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, buttons: 0 }));
+            await new Promise(r => setTimeout(r, 200));
+            const afterRelease = el.style.left;
+
+            // 探测角色在 canvas 内的实际像素占位
+            const cv = el.querySelector('canvas');
+            let contentBox = null;
+            if (cv) {
+              const ctx2 = cv.getContext('2d');
+              const dpr2 = cv.width / cv.getBoundingClientRect().width;
+              const img = ctx2.getImageData(0, 0, cv.width, cv.height).data;
+              let minX = cv.width, minY = cv.height, maxX = 0, maxY = 0, any = false;
+              for (let yy = 0; yy < cv.height; yy += 2) {
+                for (let xx = 0; xx < cv.width; xx += 2) {
+                  if (img[(yy * cv.width + xx) * 4 + 3] > 16) {
+                    any = true;
+                    if (xx < minX) minX = xx;
+                    if (yy < minY) minY = yy;
+                    if (xx > maxX) maxX = xx;
+                    if (yy > maxY) maxY = yy;
+                  }
+                }
+              }
+              if (any) contentBox = { x: minX / dpr2, y: minY / dpr2, width: (maxX - minX) / dpr2, height: (maxY - minY) / dpr2 };
+            }
+
+            // 逐角验证：角色实际像素位置是否贴住屏幕边缘
+            const cornerCheck = [];
+            for (const [dx, dy, name] of [[-9999, -9999, 'top-left'], [9999, -9999, 'top-right'], [-9999, 9999, 'bottom-left'], [9999, 9999, 'bottom-right']]) {
+              const c0 = el.getBoundingClientRect();
+              const px = c0.left + c0.width / 2;
+              const py = c0.top + c0.height / 2;
+              el.dispatchEvent(new MouseEvent('mousedown', { clientX: px, clientY: py, bubbles: true, button: 0, buttons: 1 }));
+              window.dispatchEvent(new MouseEvent('mousemove', { clientX: px + dx, clientY: py + dy, bubbles: true, buttons: 1 }));
+              await new Promise(r => requestAnimationFrame(r));
+              const r = el.getBoundingClientRect();
+              const cb = contentBox || { x: 0, y: 0, width: r.width, height: r.height };
+              cornerCheck.push({
+                name,
+                containerLeft: Math.round(r.left * 100) / 100,
+                containerTop: Math.round(r.top * 100) / 100,
+                charLeft: Math.round((r.left + cb.x) * 100) / 100,
+                charRight: Math.round((r.left + cb.x + cb.width) * 100) / 100,
+                charBottom: Math.round((r.top + cb.y + cb.height) * 100) / 100,
+              });
+              window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, buttons: 0 }));
+              await new Promise(r => setTimeout(r, 50));
+            }
+
+            return {
+              before, after,
+              moved: before !== after,
+              movedBy: parseFloat(after) - parseFloat(before),
+              transition: getComputedStyle(el).transition,
+              maxLatencyMs: Math.max(...latencies),
+              avgLatencyMs: Math.round(latencies.reduce((a,b)=>a+b,0)/latencies.length*100)/100,
+              windowSize: { w: window.innerWidth, h: window.innerHeight },
+              contentBox,
+              cornerCheck,
+              leftEdge: {
+                distinct: [...new Set(leftEdgeTest)],
+                afterSettle,
+                afterRelease,
+              },
+            };
+          })()
+        `;
+        const result = await petWindow.webContents.executeJavaScript(script);
+        fsSync.appendFileSync(
+          path.join(app.getPath('logs'), 'main.log'),
+          `[test-drag] ${JSON.stringify(result, null, 2)}\n`
+        );
+      }
+    } catch (error) {
+      logError('test-drag', error);
     }
     app.exit(0);
     return;
@@ -1064,16 +1720,146 @@ app.whenReady().then(async () => {
     return;
   }
 
+  // 诊断：--test-boot 冒烟测试（检查外部运行时 / 渲染层 / 原生模块是否都正常）
+  if (process.argv.includes('--test-boot')) {
+    const report: Record<string, unknown> = {
+      runtimeDir: process.env.CLAUDE_PET_RUNTIME_DIR || null,
+      entry: __dirname,
+      rendererPath: path.join(__dirname, '../renderer/index.html'),
+    };
+    try {
+      report.rendererExists = fsSync.existsSync(report.rendererPath as string);
+    } catch {
+      report.rendererExists = false;
+    }
+    await createPetWindow();
+    await new Promise((r) => setTimeout(r, 2500));
+    try {
+      const bounds = petWindow && !petWindow.isDestroyed() ? petWindow.getBounds() : null;
+      report.windowBounds = bounds;
+      report.windowVisible = petWindow && !petWindow.isDestroyed() ? petWindow.isVisible() : false;
+      const dom = await petWindow.webContents.executeJavaScript(`
+        (() => {
+          const pet = document.querySelector('.pet-container');
+          const r = pet ? pet.getBoundingClientRect() : null;
+          return {
+            title: document.title,
+            hasPet: !!pet,
+            petRect: r ? { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } : null,
+            bodyChildren: document.body ? document.body.children.length : -1,
+          };
+        })()
+      `);
+      report.dom = dom;
+    } catch (error) {
+      report.domError = String(error);
+    }
+    try {
+      const { readClipboard, frontmostApp, winList } = require('./services/nativeScreen');
+      report.clipboard = readClipboard().slice(0, 80);
+      report.frontmost = frontmostApp();
+      report.windowCount = winList().length;
+    } catch (error) {
+      report.nativeError = String(error);
+    }
+    fsSync.appendFileSync(
+      path.join(app.getPath('logs'), 'main.log'),
+      `[test-boot] ${JSON.stringify(report)}\n`
+    );
+    app.exit(0);
+    return;
+  }
+
+  // 诊断：--test-ocr-stress 反复跑 OCR/截图，压测原生模块的稳定性
+  //（历史上这里会因为 __block 变量的 use-after-free 随机 SIGSEGV，表现为桌宠突然消失）
+  if (process.argv.includes('--test-ocr-stress')) {
+    const nArg = process.argv.find((a) => a.startsWith('--n='));
+    const rounds = Number(nArg ? nArg.slice(4) : 30);
+    const report: Record<string, unknown> = { rounds };
+    try {
+      const { ocrScreen, screenshot } = require('./services/nativeScreen');
+      let ok = 0;
+      let fail = 0;
+      const errors: string[] = [];
+      const t0 = Date.now();
+      for (let i = 0; i < rounds; i++) {
+        try {
+          const r = ocrScreen('');
+          if (r && r.items) ok++;
+          else fail++;
+        } catch (error) {
+          fail++;
+          if (errors.length < 5) errors.push(String((error as Error)?.message || error).slice(0, 120));
+        }
+      }
+      report.ocr = { ok, fail, ms: Date.now() - t0, errors };
+      const t1 = Date.now();
+      let shotOk = 0;
+      for (let i = 0; i < Math.min(10, rounds); i++) {
+        try {
+          screenshot(`/tmp/pet-stress-${i}.png`);
+          shotOk++;
+        } catch (error) {
+          if (errors.length < 8) errors.push('shot: ' + String((error as Error)?.message || error).slice(0, 100));
+        }
+      }
+      report.screenshot = { ok: shotOk, ms: Date.now() - t1 };
+      report.errors = errors;
+    } catch (error) {
+      report.fatal = String(error);
+    }
+    fsSync.appendFileSync(
+      path.join(app.getPath('logs'), 'main.log'),
+      `[ocr-stress] ${JSON.stringify(report)}\n`
+    );
+    app.exit(0);
+    return;
+  }
+
   await createPetWindow();
   createTray();
   setupIPC();
   await startTimers();
 
+  // 分享版首次启动：没有 API Key 时自动打开设置并提示填自己的 key
+  setTimeout(async () => {
+    try {
+      const cfg = await memoryService.getConfig();
+      const key = (cfg.ai.apiKey || '').trim();
+      if (!key && cfg.ai.provider !== 'ollama') {
+        openSettingsUI();
+        sendNotification({
+          id: `notif-first-run-${Date.now()}`,
+          title: '第一次使用',
+          body: '在「AI 设置」里填入你自己的 API Key 就能聊天啦',
+          type: 'info',
+          timeout: 8000,
+        });
+      }
+    } catch {
+      // 首次提示失败不影响正常使用
+    }
+  }, 3500);
+
   // 启动时记录辅助功能权限真实状态，方便排查
   setTimeout(() => {
     try {
+      // 正常启动了 → 清掉「用户主动关」的标记，这样万一之后崩了看门狗会拉起来
+      try {
+        fsSync.rmSync(path.join(app.getPath('userData'), '.intentional-quit'), { force: true });
+      } catch {
+        // ignore
+      }
       const trusted = electron.systemPreferences.isTrustedAccessibilityClient(false);
-      logError('permission', `accessibility trusted=${trusted}`);
+      let screenGranted = false;
+      try {
+        // 注意：require nativeScreen 会触发系统弹窗（只在没授权时弹）
+        const { preflightScreenAccess } = require('./services/nativeScreen');
+        screenGranted = preflightScreenAccess();
+      } catch (error) {
+        logError('permission', `screen read failed ${String(error)}`);
+      }
+      logError('permission', `accessibility trusted=${trusted} screenCapture=${screenGranted}`);
       // 没有权限时让系统弹一次授权提示（只会弹一次，之后去系统设置里开）
       if (!trusted) electron.systemPreferences.isTrustedAccessibilityClient(true);
     } catch (error) {
@@ -1120,7 +1906,12 @@ app.on('before-quit', () => {
   } catch {
     // ignore
   }
-  globalShortcut.unregisterAll();
+  try {
+    // 第二实例抢锁失败时 app 还没 ready，这里调会抛异常
+    globalShortcut.unregisterAll();
+  } catch {
+    // ignore
+  }
 });
 
 // 处理第二实例启动
