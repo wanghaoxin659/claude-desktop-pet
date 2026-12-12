@@ -1,0 +1,12 @@
+# ============================================================================
+# dsh-claude-pet 的 bundle patch —— 把桌宠插件挂进 DSH 配置树
+# ============================================================================
+#
+# id 必须与包名一致（DSH STORE 上架契约按它比对 entryIds）。
+# name: 'dsh-claude-pet' 会解析到本包 package.json 的 main（lib/index.js）。
+# 本插件只有宿主半侧：桌宠窗口由 lib/index.js 拉起 Electron Helper 显示，
+# 不需要往 Web UI 注入客户端代码。
+
+- insert:
+    - id: dsh-claude-pet
+      name: 'dsh-claude-pet'

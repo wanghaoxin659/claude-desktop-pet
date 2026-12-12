@@ -312,6 +312,8 @@ export function PetAnimation({ mood, animation, size, config, direction = 'right
 
   useEffect(() => {
     const unsubAnim = petAPI.onSetAnimation?.((data) => {
+      // 拖拽期间保持「悬空」姿态，忽略其他动作的排队/超时事件
+      if (currentAnimationRef.current === 'drag') return;
       setCurrentAnimation(data.animation);
       if (actionTimerRef.current !== null) {
         window.clearTimeout(actionTimerRef.current);
@@ -321,7 +323,7 @@ export function PetAnimation({ mood, animation, size, config, direction = 'right
         // 动作播完后自动回到待机
         actionTimerRef.current = window.setTimeout(() => {
           actionTimerRef.current = null;
-          setCurrentAnimation('idle');
+          if (currentAnimationRef.current !== 'drag') setCurrentAnimation('idle');
         }, data.duration);
       }
     });
@@ -354,6 +356,9 @@ export function PetAnimation({ mood, animation, size, config, direction = 'right
 
   const lastAutoActionRef = useRef<string | null>(null);
   const autoActionEndRef = useRef<number | null>(null);
+  // 供 IPC 回调判断当前是否正在拖拽
+  const currentAnimationRef = useRef(currentAnimation);
+  currentAnimationRef.current = currentAnimation;
 
   // 空闲时每隔几秒自动换一个动作，让桌宠一直在动
   // 拖动 / 聊天 / 点击反应 / 面板打开时暂停

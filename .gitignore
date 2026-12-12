@@ -6,6 +6,11 @@ dist/
 release/
 release-share/
 
+# DSH 插件：runtime 由 scripts/pack-plugin.sh 从 dist 同步，不入库
+packages/dsh-claude-pet/runtime/
+packages/dsh-claude-pet/node_modules/
+packages/dsh-claude-pet/*.tgz
+
 # Local backups
 *.bak2
 

@@ -1,0 +1,78 @@
+# dsh-claude-pet
+
+把 **Claude 桌面宠物**装进 DeepSeek Harness 的插件。装上之后，她会以透明置顶小窗的形式待在桌面上：
+
+- **166 个动作**（20 个分类），右键菜单直接选，聊天里也能叫她做
+- **点击互动**：点一下随机害羞 / 挥手 / 跳舞 / 庆祝
+- **待机轮播**：空闲时每 2.5~5.5 秒自然换个动作
+- **拖拽**：按住拖动会自动播放「被鼠标拖拽悬空反馈」，松手回待机
+- **原生电脑操作**：开关应用、播放音乐、发送微信（进程内 AppleScript/JXA + ScreenCaptureKit OCR）
+- **AI 对话**：用你自己的 API Key（默认 NVIDIA NIM，免费额度够玩）
+
+## 为什么不用签名
+
+插件和它依赖的 Electron 都由 npm/pnpm 安装，文件不带 `com.apple.quarantine` 标记，
+**不会触发 Gatekeeper**，所以不需要苹果开发者证书、也不需要公证。
+
+Electron 会复用 `~/.dsh/electron`（装过 dsh-pet 的用户不会重复下载）；没有时会自动下载一次。
+
+## 安装
+
+```bash
+# 在 DSH 的 desktop profile 里
+cd ~/.dsh/profiles/desktop
+pnpm add /path/to/dsh-claude-pet-0.1.0.tgz
+```
+
+然后把 `dsh-claude-pet` 加进 `package.json` 的 `dsh.profile.bundles`，重启 DSH 即可。
+（如果在 DSH STORE 上架，直接在插件市场安装就行，不需要手动改配置。）
+
+## 第一次使用
+
+1. 桌宠启动后会自动打开设置面板（不会抢走你正在输入的内容的焦点）。
+2. 右键桌宠 →「设置」→「AI 设置」，选 NVIDIA NIM，填入自己的 `nvapi-` Key。
+3. 点「测试连接」→ 保存。
+4. 系统设置 → 隐私与安全性，给 **Electron** 打开：
+   - 辅助功能（操作别的 App 需要）
+   - 屏幕录制（OCR 找按钮需要）
+
+> 权限会记在「Electron」名下，这是用 DSH 自带/下载的 Electron 跑插件的正常现象。
+
+## 数据目录
+
+```
+~/.dsh/claude-pet/          # 独立于软件版的 pet-memory.db、配置
+~/.dsh/electron/            # 与 dsh-pet 共用的 Electron
+```
+
+插件**不读取**任何 `.apikeys.json`，发布包里也不包含任何 Key。Key 只会存在用户自己的
+`~/.dsh/claude-pet/pet-memory.db` 里。
+
+## 开发
+
+```bash
+# 1. 在主项目根目录构建 dist
+npm run build
+
+# 2. 同步到插件 runtime
+rsync -a --delete dist/ packages/dsh-claude-pet/runtime/app/dist/
+
+# 3. 本地直接拉起（不经过 DSH）
+cd packages/dsh-claude-pet
+npm install --omit=dev
+node scripts/dev-run.mjs
+
+# 4. 打包
+npm pack
+```
+
+调试参数：`DSH_CLAUDE_PET_ARGS="--remote-debugging-port=9230" node scripts/dev-run.mjs`。
+
+## 素材授权（重要）
+
+- 动作素材来自 [hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets) 的 `pets/claude`：
+  **禁止商用**，公开二创需署名上游。
+- 角色立绘来自 crosspet，遵循 **CC BY-NC-SA 4.0**（非商用、署名、相同方式共享）。
+
+因此这个插件只适合**私下分享给朋友**，不要公开上架售卖或公开转发素材。
+如果要公开上架，请先替换成自己有权的素材。

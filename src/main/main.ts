@@ -35,6 +35,8 @@ if (process.env.CLAUDE_PET_USER_DATA) {
 // 在 CommonJS 中 __dirname 会在运行时可用
 declare const __dirname: string;
 const isDev = process.env.NODE_ENV === 'development';
+// 插件模式：由 DSH 等宿主用 Electron 直接拉起本文件，不占 Dock、不抢全局快捷键、宿主退出时跟着退
+const isPluginMode = process.env.CLAUDE_PET_PLUGIN === '1';
 
 // 服务实例
 const memoryService = MemoryService.getInstance();
@@ -299,8 +301,11 @@ async function createPetWindow(): Promise<void> {
 function openSettingsUI(): void {
   if (!petWindow || petWindow.isDestroyed()) return;
   petWindow.show();
-  if (process.platform === 'darwin') app.focus({ steal: true });
-  petWindow.focus();
+  // 插件模式下不抢焦点：用户可能正在 DSH 里打字，抢焦点会吞掉键盘输入（面板仍可见，点一下就能编辑）
+  if (!isPluginMode) {
+    if (process.platform === 'darwin') app.focus({ steal: true });
+    petWindow.focus();
+  }
   petWindow.webContents.send('pet:open-settings-ui');
 }
 
@@ -1042,6 +1047,31 @@ function clearFollowMouseTimer(): void {
 // ========== 应用生命周期 ==========
 
 app.whenReady().then(async () => {
+  // 插件模式：不占 Dock（桌面宠物不该在程序坞里多一个 Electron），宿主退出时一起退出
+  if (isPluginMode) {
+    try {
+      (app as unknown as { dock?: { hide(): void } }).dock?.hide();
+    } catch {
+      // ignore
+    }
+    const hostPid = Number(process.env.CLAUDE_PET_HOST_PID || 0);
+    if (hostPid > 0 && Number.isFinite(hostPid)) {
+      const hostWatch = setInterval(() => {
+        try {
+          process.kill(hostPid, 0);
+        } catch {
+          clearInterval(hostWatch);
+          try {
+            app.exit(0);
+          } catch {
+            // ignore
+          }
+        }
+      }, 2000);
+      hostWatch.unref?.();
+    }
+  }
+
   // 诊断：--eval-osa64=<base64> 执行 AppleScript 并写进日志
   const evalArg = process.argv.find((a) => a.startsWith('--eval-osa64='));
   const evalJxaArg = process.argv.find((a) => a.startsWith('--eval-jxa64='));
@@ -1546,9 +1576,17 @@ app.whenReady().then(async () => {
             const startY = rect.top + rect.height / 2;
 
             // 模拟按下
+            const labelBefore = document.querySelector('.pet-animation')?.getAttribute('aria-label');
+            // 先触发一个带 4 秒持续时间的动作，验证拖拽不会被它的超时打断
+            window.petAPI?.playAction?.('dance', 4000);
+            await new Promise(r => setTimeout(r, 600));
             el.dispatchEvent(new MouseEvent('mousedown', {
               clientX: startX, clientY: startY, bubbles: true, button: 0, buttons: 1
             }));
+            await new Promise(r => setTimeout(r, 300));
+            const labelDrag = document.querySelector('.pet-animation')?.getAttribute('aria-label');
+            await new Promise(r => setTimeout(r, 3600));
+            const labelAfterTimer = document.querySelector('.pet-animation')?.getAttribute('aria-label');
             await new Promise(r => setTimeout(r, 50));
 
             const before = el.style.left;
@@ -1644,6 +1682,9 @@ app.whenReady().then(async () => {
 
             return {
               before, after,
+              animBefore: labelBefore,
+              animDrag: labelDrag,
+              animAfterTimer: labelAfterTimer,
               moved: before !== after,
               movedBy: parseFloat(after) - parseFloat(before),
               transition: getComputedStyle(el).transition,
@@ -1867,11 +1908,11 @@ app.whenReady().then(async () => {
     }
   }, 2000);
 
-  // 全局快捷键：显示/隐藏
-  globalShortcut.register('CommandOrControl+Shift+P', togglePetVisibility);
+  // 全局快捷键：显示/隐藏（插件模式下不抢系统快捷键，避免和宿主/其他版本冲突）
+  if (!isPluginMode) globalShortcut.register('CommandOrControl+Shift+P', togglePetVisibility);
 
   // 全局快捷键：切换跟随鼠标
-  globalShortcut.register('CommandOrControl+Shift+M', async () => {
+  if (!isPluginMode) globalShortcut.register('CommandOrControl+Shift+M', async () => {
     const config = await memoryService.getConfig();
     const newFollowMouse = !config.behavior.followMouse;
     await memoryService.updateConfig({

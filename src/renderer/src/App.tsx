@@ -46,6 +46,9 @@ export function PetApp() {
       setPetState((prev) => ({
         ...prev,
         ...s,
+        // 拖拽期间姿态必须保持「悬空」，任何广播都不能把它打断
+        animation: draggingRef.current ? 'drag' : s.animation,
+        isDragging: draggingRef.current ? true : s.isDragging,
         position: draggingRef.current ? prev.position : s.position,
       }));
     });
