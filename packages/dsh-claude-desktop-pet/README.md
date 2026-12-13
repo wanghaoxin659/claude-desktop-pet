@@ -1,4 +1,4 @@
-# dsh-claude-pet
+# dsh-claude-desktop-pet
 
 把 **Claude 桌面宠物**装进 DeepSeek Harness 的插件。装上之后，她会以透明置顶小窗的形式待在桌面上：
 
@@ -21,10 +21,10 @@ Electron 会复用 `~/.dsh/electron`（装过 dsh-pet 的用户不会重复下�
 ```bash
 # 在 DSH 的 desktop profile 里
 cd ~/.dsh/profiles/desktop
-pnpm add /path/to/dsh-claude-pet-0.1.0.tgz
+pnpm add /path/to/dsh-claude-desktop-pet-0.1.0.tgz
 ```
 
-然后把 `dsh-claude-pet` 加进 `package.json` 的 `dsh.profile.bundles`，重启 DSH 即可。
+然后把 `dsh-claude-desktop-pet` 加进 `package.json` 的 `dsh.profile.bundles`，重启 DSH 即可。
 （如果在 DSH STORE 上架，直接在插件市场安装就行，不需要手动改配置。）
 
 ## 第一次使用
@@ -55,10 +55,10 @@ pnpm add /path/to/dsh-claude-pet-0.1.0.tgz
 npm run build
 
 # 2. 同步到插件 runtime
-rsync -a --delete dist/ packages/dsh-claude-pet/runtime/app/dist/
+rsync -a --delete dist/ packages/dsh-claude-desktop-pet/runtime/app/dist/
 
 # 3. 本地直接拉起（不经过 DSH）
-cd packages/dsh-claude-pet
+cd packages/dsh-claude-desktop-pet
 npm install --omit=dev
 node scripts/dev-run.mjs
 
@@ -74,5 +74,5 @@ npm pack
   **禁止商用**，公开二创需署名上游。
 - 角色立绘来自 crosspet，遵循 **CC BY-NC-SA 4.0**（非商用、署名、相同方式共享）。
 
-因此这个插件只适合**私下分享给朋友**，不要公开上架售卖或公开转发素材。
-如果要公开上架，请先替换成自己有权的素材。
+因此这个插件**不能售卖**。免费公开分享（包括上架免费插件市场）是允许的，但必须保留本节的署名，
+并保持相同的非商用 / 相同方式共享条款。商用请联系素材原作者另行授权，或换成自己有权的素材。

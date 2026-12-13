@@ -1,5 +1,5 @@
 {
-  "name": "dsh-claude-pet",
+  "name": "dsh-claude-desktop-pet",
   "version": "0.1.0",
   "description": "Claude 风格桌面宠物：166 个动作、点击互动、待机轮播、原生电脑操作（开关应用 / 放音乐 / 发微信），装进 DeepSeek Harness 就能用。",
   "icon": "assets/logo.png",
@@ -44,6 +44,11 @@
   },
   "engines": {
     "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wanghaoxin659/claude-desktop-pet.git",
+    "directory": "packages/dsh-claude-desktop-pet"
   },
   "license": "MIT"
 }

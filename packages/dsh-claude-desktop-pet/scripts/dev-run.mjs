@@ -16,5 +16,5 @@ const fakeCtx = {
 };
 
 apply(fakeCtx);
-console.log('[dsh-claude-pet] data dir:', __testing.dataDir);
-console.log('[dsh-claude-pet] app dir :', __testing.appDir);
+console.log('[dsh-claude-desktop-pet] data dir:', __testing.dataDir);
+console.log('[dsh-claude-desktop-pet] app dir :', __testing.appDir);

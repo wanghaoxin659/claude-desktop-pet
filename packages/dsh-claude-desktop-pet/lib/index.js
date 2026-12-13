@@ -1,5 +1,5 @@
 /**
- * dsh-claude-pet 宿主半侧。
+ * dsh-claude-desktop-pet 宿主半侧。
  *
  * 只做三件事：
  *  1. 找到（必要时下载）一份干净的 Electron —— 插件由 npm/pnpm 安装，文件不带
@@ -51,7 +51,7 @@ async function ensureElectron(logger) {
   const existing = resolveElectronExe();
   if (existing) return existing;
 
-  logger.info?.('[dsh-claude-pet] 未找到 Electron，开始下载（只需一次）…');
+  logger.info?.('[dsh-claude-desktop-pet] 未找到 Electron，开始下载（只需一次）…');
   const { downloadArtifact } = await import('@electron/get');
   const { default: extract } = await import('@electron-internal/extract-zip');
   const zipPath = await downloadArtifact({
@@ -64,7 +64,7 @@ async function ensureElectron(logger) {
   await extract(zipPath, electronHome);
   const exe = resolveElectronExe();
   if (!exe) throw new Error('Electron 解压完成但找不到可执行文件');
-  logger.info?.(`[dsh-claude-pet] Electron 就绪：${exe}`);
+  logger.info?.(`[dsh-claude-desktop-pet] Electron 就绪：${exe}`);
   return exe;
 }
 
@@ -92,19 +92,19 @@ function scheduleRestart(code, signal) {
   if (disposed || stopping) return;
   // 用户从托盘点了「退出」：桌宠会写 .intentional-quit，此时不要再自动拉起
   if (existsSync(join(dataDir, '.intentional-quit'))) {
-    logger.info?.('[dsh-claude-pet] 用户主动退出桌宠，本次不再自动重启');
+    logger.info?.('[dsh-claude-desktop-pet] 用户主动退出桌宠，本次不再自动重启');
     return;
   }
   if (Date.now() - startedAt > 3 * 60 * 1000) failures = 0;
   failures += 1;
   if (failures > RESTART_MAX_FAILURES) {
     logger.error?.(
-      `[dsh-claude-pet] 桌宠连续崩溃 ${failures} 次（code=${code ?? 'null'} signal=${signal ?? 'null'}），停止重启`,
+      `[dsh-claude-desktop-pet] 桌宠连续崩溃 ${failures} 次（code=${code ?? 'null'} signal=${signal ?? 'null'}），停止重启`,
     );
     return;
   }
   const delay = Math.min(RESTART_BASE_MS * 2 ** (failures - 1), RESTART_MAX_MS);
-  logger.warn?.(`[dsh-claude-pet] 桌宠退出（code=${code ?? 'null'} signal=${signal ?? 'null'}），${delay}ms 后重启`);
+  logger.warn?.(`[dsh-claude-desktop-pet] 桌宠退出（code=${code ?? 'null'} signal=${signal ?? 'null'}），${delay}ms 后重启`);
   restartTimer = setTimeout(() => {
     restartTimer = null;
     start();
@@ -145,7 +145,7 @@ function start() {
       pipe(proc.stdout, 'info');
       pipe(proc.stderr, 'warn');
       proc.once('error', (error) => {
-        logger.error?.(`[dsh-claude-pet] 启动失败：${error.message}`);
+        logger.error?.(`[dsh-claude-desktop-pet] 启动失败：${error.message}`);
         if (proc.pid === undefined) {
           if (child === proc) child = null;
           scheduleRestart(null, null);
@@ -155,10 +155,10 @@ function start() {
         if (child === proc) child = null;
         scheduleRestart(code, signal);
       });
-      logger.info?.(`[dsh-claude-pet] 桌宠已启动（pid=${proc.pid}）`);
+      logger.info?.(`[dsh-claude-desktop-pet] 桌宠已启动（pid=${proc.pid}）`);
     })
     .catch((error) => {
-      logger.error?.(`[dsh-claude-pet] 准备 Electron 失败：${error?.message || String(error)}`);
+      logger.error?.(`[dsh-claude-desktop-pet] 准备 Electron 失败：${error?.message || String(error)}`);
       // 下载失败不无限重试：等下次插件加载再试
     });
 }
@@ -196,7 +196,7 @@ function stop() {
   });
 }
 
-export const name = 'dsh-claude-pet';
+export const name = 'dsh-claude-desktop-pet';
 
 /** 不依赖 DW 的任何服务；桌宠自带 AI（用户自己的 Key） */
 export const inject = [];

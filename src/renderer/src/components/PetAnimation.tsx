@@ -21,6 +21,8 @@ interface PetActionMeta {
   fps: number;
   facing: 'left' | 'right';
   sourceOffset?: { x: number; y: number };
+  /** 可选：VP9-alpha WebM 版本（体积约为精灵图的 1/6），有就优先用视频渲染 */
+  video?: string;
 }
 
 type PetAnimations = Record<string, PetActionMeta>;
@@ -240,6 +242,67 @@ export function SpritesheetPlayer({ actionKey, meta, size, loop = true, directio
   );
 }
 
+// ============ WebM 视频播放器（瘦身版素材） ============
+// VP9-alpha WebM 体积约为精灵图的 1/6，插件版用它把 166 个动作从 266MB 压到 ~40MB
+
+interface VideoPlayerProps {
+  actionKey: string;
+  meta: PetActionMeta;
+  size: number;
+  direction?: 'left' | 'right';
+  onContentBox?: (box: { x: number; y: number; width: number; height: number }) => void;
+  referenceHeight?: number;
+}
+
+function VideoPlayer({ actionKey, meta, size, direction = 'left', onContentBox, referenceHeight }: VideoPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const { frameWidth: fw, frameHeight: fh } = meta;
+  const refH = referenceHeight || fh;
+  const scale = size / refH;
+  const dw = fw * scale;
+  const dh = fh * scale;
+  const dx = (size - dw) / 2;
+  const dy = (size - dh) / 2;
+  const flip = direction === 'right' && meta.facing === 'left';
+
+  useEffect(() => {
+    onContentBox?.({ x: dx, y: dy, width: dw, height: dh });
+  }, [onContentBox, dx, dy, dw, dh]);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const play = () => v.play().catch(() => {});
+    play();
+    v.addEventListener('canplay', play);
+    return () => v.removeEventListener('canplay', play);
+  }, [actionKey]);
+
+  return (
+    <video
+      key={actionKey}
+      ref={videoRef}
+      src={meta.video}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      onError={() => console.error('[VideoPlayer] 无法播放', meta.video)}
+      style={{
+        position: 'absolute',
+        left: dx,
+        top: dy,
+        width: dw,
+        height: dh,
+        transform: flip ? 'scaleX(-1)' : undefined,
+        pointerEvents: 'none',
+        WebkitUserDrag: 'none',
+      } as React.CSSProperties}
+    />
+  );
+}
+
 // ============ SVG 兜底宠物 ============
 
 function FallbackPet({ size, mood }: { size: number; mood: PetMood }) {
@@ -415,6 +478,8 @@ export function PetAnimation({ mood, animation, size, config, direction = 'right
       style={{
         width: size,
         height: size,
+        // 与精灵图 canvas 的裁切行为保持一致：道具超出角色框的部分不显示
+        overflow: 'hidden',
         filter: `drop-shadow(0 6px 18px ${accent}38)`,
       }}
       role="img"
@@ -422,15 +487,26 @@ export function PetAnimation({ mood, animation, size, config, direction = 'right
       onClick={onClick}
       onContextMenu={onContextMenu}
     >
-      <SpritesheetPlayer
-        actionKey={actionKey}
-        meta={meta}
-        size={size}
-        loop
-        direction={direction}
-        onContentBox={onContentBox}
-        referenceHeight={manifest?.['idle']?.frameHeight}
-      />
+      {meta.video ? (
+        <VideoPlayer
+          actionKey={actionKey}
+          meta={meta}
+          size={size}
+          direction={direction}
+          onContentBox={onContentBox}
+          referenceHeight={manifest?.['idle']?.frameHeight}
+        />
+      ) : (
+        <SpritesheetPlayer
+          actionKey={actionKey}
+          meta={meta}
+          size={size}
+          loop
+          direction={direction}
+          onContentBox={onContentBox}
+          referenceHeight={manifest?.['idle']?.frameHeight}
+        />
+      )}
     </div>
   );
 }

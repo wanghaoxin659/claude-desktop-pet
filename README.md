@@ -2,6 +2,8 @@
 
 一个拥有**自我意识**的桌面宠物，长相参考 Claude 的视觉化风格。能帮你处理文件、打开应用、记住习惯，还能自由对话。
 
+> 🧩 **DeepSeek Harness 插件版**：`packages/dsh-claude-desktop-pet/` —— 166 个动作、点击互动、原生 macOS 操作，装进 DSH 就能用。见 [插件 README](packages/dsh-claude-desktop-pet/README.md)。
+
 ## ✨ 功能特性
 
 ### 🎭 核心人格
