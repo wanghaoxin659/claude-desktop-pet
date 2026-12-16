@@ -1,5 +1,8 @@
 # dsh-claude-desktop-pet
 
+![Claude 桌面宠物](https://raw.githubusercontent.com/wanghaoxin659/claude-desktop-pet/main/packages/dsh-claude-desktop-pet/assets/screenshots/cover.webp)
+![AI 对话](https://raw.githubusercontent.com/wanghaoxin659/claude-desktop-pet/main/packages/dsh-claude-desktop-pet/assets/screenshots/chat.webp)
+
 把 **Claude 桌面宠物**装进 DeepSeek Harness 的插件。装上之后，她会以透明置顶小窗的形式待在桌面上：
 
 - **166 个动作**（20 个分类），右键菜单直接选，聊天里也能叫她做
