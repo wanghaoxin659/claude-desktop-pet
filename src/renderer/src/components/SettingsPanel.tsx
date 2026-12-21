@@ -478,6 +478,19 @@ function AISettings({ config, onChange }: { config: PetConfig | null; onChange: 
               placeholder={ai.provider === 'nvidia' ? 'nvapi-...' : ai.provider === 'openai' ? 'sk-...' : '输入 API Key'}
             />
           </label>
+          {ai.provider === 'nvidia' && (
+            <p className="field-hint">
+              NVIDIA 官方提供免费 API Key：
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => petAPI.openExternal('https://build.nvidia.com/')}
+              >
+                去 build.nvidia.com 注册领取
+              </button>
+              （有免费额度，登录后在页面里点 Get API Key 即可）。
+            </p>
+          )}
         </div>
       )}
 

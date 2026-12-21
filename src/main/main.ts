@@ -21,6 +21,7 @@ const TrayConstructor = electron.Tray;
 const Menu = electron.Menu;
 const nativeImage = electron.nativeImage;
 const globalShortcut = electron.globalShortcut;
+const shell = electron.shell;
 
 // 诊断/分享测试用：显式指定独立的数据目录，避免污染真实用户数据
 if (process.env.CLAUDE_PET_USER_DATA) {
@@ -687,6 +688,17 @@ function setupIPC(): void {
   // 应用退出
   ipcMain.handle('pet:quit-app', async (_, appName: string) => {
     return appLauncher.quitApp(appName);
+  });
+
+  // 打开外部链接（目前用于 AI 设置里跳转 NVIDIA 免费 API Key 页面）
+  ipcMain.handle('pet:open-external', async (_, url: string) => {
+    if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return false;
+    try {
+      await shell.openExternal(url);
+      return true;
+    } catch {
+      return false;
+    }
   });
 
   // UI 自动化

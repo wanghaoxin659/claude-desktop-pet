@@ -61,6 +61,7 @@ const channels = {
   playAction: 'pet:play-action',
   testAI: 'pet:test-ai',
   quitApp: 'pet:quit-app',
+  openExternal: 'pet:open-external',
   clickAt: 'pet:click-at',
   typeText: 'pet:type-text',
   pressKey: 'pet:press-key',
@@ -175,6 +176,7 @@ contextBridge.exposeInMainWorld('petAPI', {
     ipcRenderer.send(channels.registerActions, actions),
   playAction: (action: string, duration?: number) =>
     ipcRenderer.send(channels.playAction, { action, duration }),
+  openExternal: (url: string) => ipcRenderer.invoke(channels.openExternal, url),
 
   // 工具函数
   platform: process.platform,

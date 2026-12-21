@@ -1112,6 +1112,21 @@
   color: var(--text-muted);
 }
 
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: #a78bfa;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  color: #c4b5fd;
+}
+
 .settings-error {
   margin: 0 20px;
   padding: 8px 12px;

@@ -1,7 +1,7 @@
 {
   "name": "dsh-claude-desktop-pet",
-  "version": "0.1.1",
-  "description": "Claude 风格桌面宠物：166 个动作、点击互动、待机轮播、原生电脑操作（开关应用 / 放音乐 / 发微信），装进 DeepSeek Harness 就能用。",
+  "version": "0.1.2",
+  "description": "Claude 风格桌面宠物：166 个动作、点击互动、待机轮播；macOS 版可操控电脑（点击/输入/OCR 找字/脚本/开关应用/放音乐/发微信），支持用 NVIDIA 官方免费 API Key 聊天，装进 DeepSeek Harness 就能用。",
   "icon": "assets/logo.png",
   "keywords": [
     "dsh",

@@ -38,6 +38,7 @@ declare global {
       registerActions: (actions: Array<{ key: string; name: string; category: string }>) => void;
       playAction: (action: string, duration?: number) => void;
       quitApp: (appName: string) => Promise<{ success: boolean; error?: string }>;
+      openExternal: (url: string) => Promise<boolean>;
       platform: string;
       versions: NodeJS.ProcessVersions;
     };
@@ -112,6 +113,7 @@ export function usePetAPI() {
       registerActions: () => {},
       playAction: () => {},
       quitApp: async () => ({ success: true }),
+      openExternal: async () => false,
       platform: 'darwin',
       versions: process.versions,
     };

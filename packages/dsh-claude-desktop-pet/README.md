@@ -9,8 +9,8 @@
 - **点击互动**：点一下随机害羞 / 挥手 / 跳舞 / 庆祝
 - **待机轮播**：空闲时每 2.5~5.5 秒自然换个动作
 - **拖拽**：按住拖动会自动播放「被鼠标拖拽悬空反馈」，松手回待机
-- **原生电脑操作**：开关应用、播放音乐、发送微信（进程内 AppleScript/JXA + ScreenCaptureKit OCR）
-- **AI 对话**：用你自己的 API Key（默认 NVIDIA NIM，免费额度够玩）
+- **macOS 版原生电脑操控**：模拟点击 / 输入 / 按键 / 滚动，OCR 识别屏幕文字并点击（ScreenCaptureKit + Vision），运行 AppleScript/JXA 脚本，开关应用、播放音乐、发送微信
+- **AI 对话**：用你自己的 API Key（默认 NVIDIA NIM；**NVIDIA 官方提供免费 API Key**，去 [build.nvidia.com](https://build.nvidia.com/) 注册即可领取，免费额度够玩）
 
 ## 为什么不用签名
 
@@ -24,7 +24,7 @@ Electron 会复用 `~/.dsh/electron`（装过 dsh-pet 的用户不会重复下�
 ```bash
 # 在 DSH 的 desktop profile 里
 cd ~/.dsh/profiles/desktop
-pnpm add /path/to/dsh-claude-desktop-pet-0.1.0.tgz
+pnpm add dsh-claude-desktop-pet
 ```
 
 然后把 `dsh-claude-desktop-pet` 加进 `package.json` 的 `dsh.profile.bundles`，重启 DSH 即可。
@@ -33,7 +33,7 @@ pnpm add /path/to/dsh-claude-desktop-pet-0.1.0.tgz
 ## 第一次使用
 
 1. 桌宠启动后会自动打开设置面板（不会抢走你正在输入的内容的焦点）。
-2. 右键桌宠 →「设置」→「AI 设置」，选 NVIDIA NIM，填入自己的 `nvapi-` Key。
+2. 右键桌宠 →「设置」→「AI 设置」，选 NVIDIA NIM，填入自己的 `nvapi-` Key。没有 Key 的话，NVIDIA 官方提供免费 API Key，在设置里点「去 build.nvidia.com 注册领取」即可（免费额度）。
 3. 点「测试连接」→ 保存。
 4. 系统设置 → 隐私与安全性，给 **Electron** 打开：
    - 辅助功能（操作别的 App 需要）
