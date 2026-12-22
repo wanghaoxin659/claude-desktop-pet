@@ -49,18 +49,23 @@ const aiService = new AIService();
 let petWindow: typeof BrowserWindowConstructor | null = null;
 let tray: typeof TrayConstructor | null = null;
 let isQuitting = false;
+let skipIntentionalQuitMark = false;
 
-/** 退出应用：先销毁置顶窗口，避免关闭事件被拦截导致退不掉 */
-function quitApp(): void {
-  if (isQuitting) return;
-  isQuitting = true;
+/** 标记「用户主动退出」，看门狗看到后就不再自动拉起 */
+function markIntentionalQuit(): void {
   try {
-    // 标记「用户主动关的」，看门狗就不要再把它拉起来
     const marker = path.join(app.getPath('userData'), '.intentional-quit');
     fsSync.writeFileSync(marker, new Date().toISOString());
   } catch {
     // ignore
   }
+}
+
+/** 退出应用：先销毁置顶窗口，避免关闭事件被拦截导致退不掉 */
+function quitApp(): void {
+  if (isQuitting) return;
+  isQuitting = true;
+  markIntentionalQuit();
   try {
     clearTimers();
   } catch {
@@ -1947,6 +1952,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  if (!skipIntentionalQuitMark) markIntentionalQuit();
   isQuitting = true;
   clearTimers();
   try {
@@ -1970,6 +1976,7 @@ app.on('before-quit', () => {
 // 处理第二实例启动
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
+  skipIntentionalQuitMark = true;
   app.quit();
 } else {
   app.on('second-instance', () => {
