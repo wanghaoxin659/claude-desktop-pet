@@ -8,10 +8,77 @@ interface SettingsPanelProps {
   onClose: () => void;
 }
 
-const PROVIDER_PRESETS: Array<{ value: AIConfig['provider']; label: string; baseUrl: string; model: string }> = [
-  { value: 'nvidia', label: 'NVIDIA NIM', baseUrl: 'https://integrate.api.nvidia.com/v1', model: 'nvidia/nemotron-3.5-super-vl-120b-a12b' },
-  { value: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-  { value: 'anthropic', label: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-latest' },
+interface ProviderPreset {
+  value: AIConfig['provider'];
+  label: string;
+  baseUrl: string;
+  model: string;
+  keyPlaceholder?: string;
+  /** 官方申请 / 管理 API Key 的页面 */
+  keyUrl?: string;
+  keyLinkText?: string;
+  keyBefore?: string;
+  keyAfter?: string;
+  note?: string;
+}
+
+const PROVIDER_PRESETS: ProviderPreset[] = [
+  {
+    value: 'nvidia', label: 'NVIDIA NIM', baseUrl: 'https://integrate.api.nvidia.com/v1', model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+    keyPlaceholder: 'nvapi-...', keyUrl: 'https://build.nvidia.com/', keyLinkText: '去 build.nvidia.com 注册领取',
+    keyBefore: 'NVIDIA 官方提供免费 API Key：', keyAfter: '（有免费额度，登录后在页面里点 Get API Key 即可）。',
+  },
+  {
+    value: 'deepseek', label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat',
+    keyPlaceholder: 'sk-...', keyUrl: 'https://platform.deepseek.com/api_keys', keyLinkText: '去 DeepSeek 开放平台申请',
+    keyBefore: '在 DeepSeek 开放平台创建 API Key：', keyAfter: '。',
+  },
+  {
+    value: 'qwen', label: '通义千问（阿里云百炼）', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus',
+    keyPlaceholder: 'sk-...', keyUrl: 'https://bailian.console.aliyun.com/', keyLinkText: '去阿里云百炼控制台获取',
+    keyBefore: '在阿里云百炼控制台创建 API Key：', keyAfter: '。',
+  },
+  {
+    value: 'moonshot', label: 'Kimi（月之暗面）', baseUrl: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k',
+    keyPlaceholder: 'sk-...', keyUrl: 'https://platform.moonshot.cn/console/api-keys', keyLinkText: '去 Moonshot 开放平台申请',
+    keyBefore: '在 Moonshot 开放平台创建 API Key：', keyAfter: '。',
+  },
+  {
+    value: 'zhipu', label: '智谱 GLM', baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash',
+    keyUrl: 'https://open.bigmodel.cn/usercenter/apikeys', keyLinkText: '去智谱开放平台获取',
+    keyBefore: '在智谱开放平台创建 API Key：', keyAfter: '。',
+  },
+  {
+    value: 'doubao', label: '豆包（火山方舟）', baseUrl: 'https://ark.cn-beijing.volces.com/api/v3', model: 'doubao-seed-1-6-250615',
+    keyUrl: 'https://console.volcengine.com/ark', keyLinkText: '去火山方舟控制台获取',
+    keyBefore: '在火山方舟控制台创建 API Key：', keyAfter: '。',
+    note: '需要先在火山方舟控制台开通模型，把模型 ID（如 doubao-seed-1-6-...）或推理接入点 ID（ep-...）填到「模型名称」。',
+  },
+  {
+    value: 'siliconflow', label: '硅基流动 SiliconFlow', baseUrl: 'https://api.siliconflow.cn/v1', model: 'deepseek-ai/DeepSeek-V3',
+    keyPlaceholder: 'sk-...', keyUrl: 'https://cloud.siliconflow.cn/account/ak', keyLinkText: '去硅基流动获取',
+    keyBefore: '在硅基流动控制台创建 API 密钥：', keyAfter: '。',
+  },
+  {
+    value: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini',
+    keyPlaceholder: 'sk-...', keyUrl: 'https://platform.openai.com/api-keys', keyLinkText: '去 OpenAI 平台申请',
+    keyBefore: '在 OpenAI 平台创建 API Key：', keyAfter: '。',
+  },
+  {
+    value: 'anthropic', label: 'Anthropic Claude', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-latest',
+    keyPlaceholder: 'sk-ant-...', keyUrl: 'https://console.anthropic.com/settings/keys', keyLinkText: '去 Anthropic 控制台申请',
+    keyBefore: '在 Anthropic 控制台创建 API Key：', keyAfter: '。',
+  },
+  {
+    value: 'gemini', label: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash',
+    keyPlaceholder: 'AIza...', keyUrl: 'https://aistudio.google.com/apikey', keyLinkText: '去 Google AI Studio 领取',
+    keyBefore: '在 Google AI Studio 创建 API Key：', keyAfter: '。',
+  },
+  {
+    value: 'openrouter', label: 'OpenRouter（聚合多品牌）', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini',
+    keyPlaceholder: 'sk-or-...', keyUrl: 'https://openrouter.ai/keys', keyLinkText: '去 OpenRouter 创建 Key',
+    keyBefore: '在 OpenRouter 创建 API Key：', keyAfter: '（可调用多个品牌的模型，模型名如 deepseek/deepseek-chat）。',
+  },
   { value: 'custom', label: '自定义（OpenAI 兼容）', baseUrl: '', model: '' },
   { value: 'local', label: '本地 Ollama', baseUrl: 'http://localhost:11434', model: 'llama3.2:3b' },
 ];
@@ -416,12 +483,21 @@ function AISettings({ config, onChange }: { config: PetConfig | null; onChange: 
   if (!config) return null;
   const ai = config.ai;
 
+  const preset = PROVIDER_PRESETS.find((p) => p.value === ai.provider);
+
   const handleProviderChange = (provider: AIConfig['provider']) => {
-    const preset = PROVIDER_PRESETS.find((p) => p.value === provider);
+    const nextPreset = PROVIDER_PRESETS.find((p) => p.value === provider);
+    // 每个提供商单独记住 Key，切换品牌时不用重新粘贴
+    const savedKeys = { ...(ai.providerKeys || {}) };
+    if (ai.provider !== 'local' && ai.apiKey) savedKeys[ai.provider] = ai.apiKey;
+    const nextKey = provider === 'local' ? '' : (savedKeys[provider] || '');
+    if (nextKey) savedKeys[provider] = nextKey;
     onChange('ai', {
       provider,
-      baseUrl: preset?.baseUrl || '',
-      model: ai.model || preset?.model || '',
+      baseUrl: nextPreset?.baseUrl || '',
+      model: provider === 'custom' ? ai.model : (nextPreset?.model || ''),
+      apiKey: nextKey,
+      providerKeys: savedKeys,
     });
     setTestResult(null);
   };
@@ -453,6 +529,7 @@ function AISettings({ config, onChange }: { config: PetConfig | null; onChange: 
             ))}
           </select>
         </label>
+        {preset?.note && <p className="field-hint">{preset.note}</p>}
       </div>
 
       <div className="setting-group">
@@ -462,7 +539,7 @@ function AISettings({ config, onChange }: { config: PetConfig | null; onChange: 
             type="text"
             value={ai.model}
             onChange={(e) => onChange('ai', { model: e.target.value })}
-            placeholder="如: nvidia/nemotron-3.5-super-vl-120b-a12b / gpt-4o-mini"
+            placeholder={preset?.model ? `如: ${preset.model}` : '如: deepseek-chat / gpt-4o-mini'}
           />
         </label>
       </div>
@@ -475,20 +552,20 @@ function AISettings({ config, onChange }: { config: PetConfig | null; onChange: 
               type="password"
               value={ai.apiKey || ''}
               onChange={(e) => onChange('ai', { apiKey: e.target.value })}
-              placeholder={ai.provider === 'nvidia' ? 'nvapi-...' : ai.provider === 'openai' ? 'sk-...' : '输入 API Key'}
+              placeholder={preset?.keyPlaceholder || '输入 API Key'}
             />
           </label>
-          {ai.provider === 'nvidia' && (
+          {preset?.keyUrl && (
             <p className="field-hint">
-              NVIDIA 官方提供免费 API Key：
+              {preset.keyBefore || '在官网创建 API Key：'}
               <button
                 type="button"
                 className="link-btn"
-                onClick={() => petAPI.openExternal('https://build.nvidia.com/')}
+                onClick={() => petAPI.openExternal(preset.keyUrl!)}
               >
-                去 build.nvidia.com 注册领取
+                {preset.keyLinkText || '打开官网申请'}
               </button>
-              （有免费额度，登录后在页面里点 Get API Key 即可）。
+              {preset.keyAfter || '。'}
             </p>
           )}
         </div>

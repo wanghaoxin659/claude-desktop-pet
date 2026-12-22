@@ -10,7 +10,7 @@
 - **待机轮播**：空闲时每 2.5~5.5 秒自然换个动作
 - **拖拽**：按住拖动会自动播放「被鼠标拖拽悬空反馈」，松手回待机
 - **macOS 版原生电脑操控**：模拟点击 / 输入 / 按键 / 滚动，OCR 识别屏幕文字并点击（ScreenCaptureKit + Vision），运行 AppleScript/JXA 脚本，开关应用、播放音乐、发送微信
-- **AI 对话**：用你自己的 API Key（默认 NVIDIA NIM；**NVIDIA 官方提供免费 API Key**，去 [build.nvidia.com](https://build.nvidia.com/) 注册即可领取，免费额度够玩）
+- **AI 对话**：用你自己的 API Key，支持 **NVIDIA NIM（官方免费 API Key，[build.nvidia.com](https://build.nvidia.com/)）、DeepSeek、通义千问、Kimi、智谱 GLM、豆包、硅基流动、OpenAI、Anthropic Claude、Google Gemini、OpenRouter、自定义 OpenAI 兼容接口、本地 Ollama**；每个品牌可分别保存 Key，切换时不用重填
 
 ## 为什么不用签名
 
@@ -33,8 +33,12 @@ pnpm add dsh-claude-desktop-pet
 ## 第一次使用
 
 1. 桌宠启动后会自动打开设置面板（不会抢走你正在输入的内容的焦点）。
-2. 右键桌宠 →「设置」→「AI 设置」，选 NVIDIA NIM，填入自己的 `nvapi-` Key。没有 Key 的话，NVIDIA 官方提供免费 API Key，在设置里点「去 build.nvidia.com 注册领取」即可（免费额度）。
-3. 点「测试连接」→ 保存。
+2. 右键桌宠 →「设置」→「AI 设置」，选一个 AI 提供商并填入对应的 API Key：
+   - **NVIDIA NIM**：官方提供免费 API Key，点设置里的「去 build.nvidia.com 注册领取」即可（免费额度）
+   - **其他品牌**：DeepSeek、通义千问（阿里云百炼）、Kimi、智谱 GLM、豆包（火山方舟）、硅基流动、OpenAI、Anthropic Claude、Google Gemini、OpenRouter 等，设置里都有官方申请 Key 的直达链接
+   - **自定义端点**：任何 OpenAI 兼容接口（填 Base URL、模型名、Key）
+   - **本地 Ollama**：不用 Key，本地跑模型
+3. 点「测试连接」→ 保存。多个品牌的 Key 会分别记住，切换时不用重新输入。
 4. 系统设置 → 隐私与安全性，给 **Electron** 打开：
    - 辅助功能（操作别的 App 需要）
    - 屏幕录制（OCR 找按钮需要）

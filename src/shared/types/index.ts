@@ -147,10 +147,27 @@ export interface BehaviorConfig {
   actionIntervalMinutes: number;
 }
 
+export type AIProvider =
+  | 'local'
+  | 'openai'
+  | 'anthropic'
+  | 'nvidia'
+  | 'deepseek'
+  | 'qwen'
+  | 'zhipu'
+  | 'moonshot'
+  | 'doubao'
+  | 'siliconflow'
+  | 'gemini'
+  | 'openrouter'
+  | 'custom';
+
 export interface AIConfig {
-  provider: 'local' | 'openai' | 'anthropic' | 'nvidia' | 'custom';
+  provider: AIProvider;
   model: string;
   apiKey?: string;
+  /** 按提供商分别保存的 API Key，切换提供商时自动带回 */
+  providerKeys?: Record<string, string>;
   baseUrl?: string;
   temperature: number;
   maxTokens: number;

@@ -23,12 +23,28 @@ const DEFAULT_BASE_URLS: Record<string, string> = {
   openai: 'https://api.openai.com/v1',
   nvidia: 'https://integrate.api.nvidia.com/v1',
   anthropic: 'https://api.anthropic.com/v1',
+  deepseek: 'https://api.deepseek.com/v1',
+  qwen: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  zhipu: 'https://open.bigmodel.cn/api/paas/v4',
+  moonshot: 'https://api.moonshot.cn/v1',
+  doubao: 'https://ark.cn-beijing.volces.com/api/v3',
+  siliconflow: 'https://api.siliconflow.cn/v1',
+  gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
+  openrouter: 'https://openrouter.ai/api/v1',
 };
 
 const DEFAULT_MODELS: Record<string, string> = {
   openai: 'gpt-4o-mini',
   nvidia: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
   anthropic: 'claude-3-5-sonnet-latest',
+  deepseek: 'deepseek-chat',
+  qwen: 'qwen-plus',
+  zhipu: 'glm-4-flash',
+  moonshot: 'moonshot-v1-8k',
+  doubao: 'doubao-seed-1-6-250615',
+  siliconflow: 'deepseek-ai/DeepSeek-V3',
+  gemini: 'gemini-2.5-flash',
+  openrouter: 'openai/gpt-4o-mini',
   custom: 'gpt-4o-mini',
 };
 
@@ -36,6 +52,14 @@ const PROVIDER_LABELS: Record<string, string> = {
   openai: 'OpenAI',
   nvidia: 'NVIDIA',
   anthropic: 'Anthropic',
+  deepseek: 'DeepSeek',
+  qwen: '通义千问',
+  zhipu: '智谱 GLM',
+  moonshot: 'Kimi（月之暗面）',
+  doubao: '豆包（火山方舟）',
+  siliconflow: '硅基流动',
+  gemini: 'Google Gemini',
+  openrouter: 'OpenRouter',
   custom: '自定义 API',
   local: '本地 Ollama',
 };

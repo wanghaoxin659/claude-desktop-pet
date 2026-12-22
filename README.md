@@ -29,7 +29,7 @@
 - **人格定制**：名字、特征、说话风格、兴趣、怪癖
 - **外观调整**：主题、大小、动画开关、粒子开关
 - **行为设置**：自动睡眠、跟随鼠标、边缘弹跳、随机主动行为
-- **AI 配置**：支持本地 Ollama、OpenAI、Anthropic、自定义端点
+- **AI 配置**：支持本地 Ollama、NVIDIA NIM、DeepSeek、通义千问、Kimi、智谱 GLM、豆包、硅基流动、OpenAI、Anthropic、Google Gemini、OpenRouter、自定义 OpenAI 兼容端点
 
 ## 🚀 快速开始
 
@@ -59,7 +59,12 @@ ollama serve
 然后在设置中选择 "本地 (Ollama)"，模型填 `llama3.2:3b`。
 
 ### 云端 API
-在设置中选择 OpenAI 或 Anthropic，填入 API Key 即可。
+在设置里选择任意提供商，填入对应的 API Key 即可（每个品牌的 Key 会分别记住）：
+
+- NVIDIA NIM（官方提供免费 API Key：https://build.nvidia.com/）
+- DeepSeek、通义千问（阿里云百炼）、Kimi、智谱 GLM、豆包（火山方舟）、硅基流动
+- OpenAI、Anthropic Claude、Google Gemini、OpenRouter
+- 自定义 OpenAI 兼容端点（Base URL + 模型名 + Key）
 
 ### 构建打包
 ```bash
