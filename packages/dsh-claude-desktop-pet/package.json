@@ -1,6 +1,6 @@
 {
   "name": "dsh-claude-desktop-pet",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Claude 风格桌面宠物：166 个动作、点击互动、待机轮播；macOS 版可操控电脑（点击/输入/OCR 找字/脚本/开关应用/放音乐/发微信）；AI 对话支持 NVIDIA 免费 API、DeepSeek、通义千问、Kimi、智谱、豆包、OpenAI、Claude、Gemini、OpenRouter 等多家 API，装进 DeepSeek Harness 就能用。",
   "icon": "assets/logo.png",
   "keywords": [

@@ -1879,12 +1879,17 @@ app.whenReady().then(async () => {
   setupIPC();
   await startTimers();
 
-  // 分享版首次启动：没有 API Key 时自动打开设置并提示填自己的 key
+  // 分享版首次启动：没有 API Key 时自动打开设置并提示填自己的 key（只提示一次）
   setTimeout(async () => {
     try {
       const cfg = await memoryService.getConfig();
+      if (cfg.firstRunShown) return;
       const key = (cfg.ai.apiKey || '').trim();
-      if (!key && cfg.ai.provider !== 'ollama') {
+      const providerKeys = cfg.ai.providerKeys || {};
+      const hasAnyKey = Boolean(key) || Object.values(providerKeys).some((v) => String(v || '').trim());
+      // 先落盘标记：即使本次弹窗失败，也不会每次启动都弹
+      await memoryService.updateConfig({ firstRunShown: true });
+      if (!hasAnyKey) {
         openSettingsUI();
         sendNotification({
           id: `notif-first-run-${Date.now()}`,

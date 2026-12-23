@@ -120,6 +120,8 @@ export interface PetConfig {
   appearance: AppearanceConfig;
   behavior: BehaviorConfig;
   ai: AIConfig;
+  /** 是否已经处理过首次使用引导（只提示一次，之后不再弹） */
+  firstRunShown?: boolean;
 }
 
 export interface PersonalityConfig {
